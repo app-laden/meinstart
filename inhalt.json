@@ -6,35 +6,135 @@
     "start": {
       "titel": "Mein Start",
       "kacheln": [
-        { "symbol": "💬", "text": "Nachricht schreiben", "typ": "seite", "ziel": "nachricht", "hervorheben": true },
-        { "symbol": "📬", "text": "Antworten lesen", "unter": "öffnet WhatsApp", "typ": "whatsapp" },
-        { "symbol": "📞", "text": "Anrufen", "typ": "seite", "ziel": "anrufen" },
-        { "symbol": "🗺️", "text": "Karte und Weg", "typ": "seite", "ziel": "karte" },
-        { "symbol": "🖼️", "text": "Fotos ansehen", "typ": "kurzbefehl", "name": "Fotos öffnen" },
-        { "symbol": "🛟", "text": "Hilfe holen", "unter": "Anruf bei Anselm – dann ••• und „Bildschirm teilen“", "typ": "facetime", "person": "Anselm",
-          "ansage": "Gleich klingelt es bei Anselm. Danach ••• tippen und „Bildschirm teilen“." }
+        {
+          "symbol": "💬",
+          "text": "Nachricht schreiben",
+          "typ": "seite",
+          "ziel": "nachricht",
+          "hervorheben": true
+        },
+        {
+          "symbol": "📬",
+          "text": "Antworten lesen",
+          "unter": "öffnet WhatsApp",
+          "typ": "whatsapp"
+        },
+        {
+          "symbol": "📞",
+          "text": "Anrufen",
+          "typ": "seite",
+          "ziel": "anrufen"
+        },
+        {
+          "symbol": "🎥",
+          "text": "Video-Anruf",
+          "unter": "mit Bild (FaceTime)",
+          "typ": "seite",
+          "ziel": "videoanruf"
+        },
+        {
+          "symbol": "🗺️",
+          "text": "Karte und Weg",
+          "typ": "seite",
+          "ziel": "karte"
+        },
+        {
+          "symbol": "📷",
+          "text": "Foto machen",
+          "typ": "kurzbefehl",
+          "name": "Kamera öffnen"
+        },
+        {
+          "symbol": "🖼️",
+          "text": "Fotos ansehen",
+          "typ": "kurzbefehl",
+          "name": "Fotos öffnen"
+        },
+        {
+          "symbol": "🛟",
+          "text": "Hilfe holen",
+          "unter": "Anruf bei Anselm – dann ••• und „Bildschirm teilen“",
+          "typ": "facetime",
+          "person": "Anselm",
+          "ansage": "Gleich klingelt es bei Anselm. Danach ••• tippen und „Bildschirm teilen“."
+        }
       ]
     },
     "nachricht": {
       "titel": "Nachricht an …",
       "kacheln": [
-        { "symbol": "👩", "text": "Anna", "typ": "whatsapp", "person": "Anna", "hervorheben": true },
-        { "symbol": "👨", "text": "Peter", "typ": "whatsapp", "person": "Peter" }
+        {
+          "symbol": "👩",
+          "text": "Anna",
+          "typ": "whatsapp",
+          "person": "Anna",
+          "hervorheben": true
+        },
+        {
+          "symbol": "👨",
+          "text": "Peter",
+          "typ": "whatsapp",
+          "person": "Peter"
+        }
       ]
     },
     "anrufen": {
       "titel": "Anrufen",
       "kacheln": [
-        { "symbol": "👩", "text": "Anna anrufen", "typ": "anruf", "person": "Anna" },
-        { "symbol": "👨", "text": "Peter anrufen", "typ": "anruf", "person": "Peter" }
+        {
+          "symbol": "👩",
+          "text": "Anna anrufen",
+          "typ": "anruf",
+          "person": "Anna"
+        },
+        {
+          "symbol": "👨",
+          "text": "Peter anrufen",
+          "typ": "anruf",
+          "person": "Peter"
+        }
       ]
     },
     "karte": {
       "titel": "Karte und Weg",
       "kacheln": [
-        { "symbol": "🏠", "text": "Weg nach Hause", "typ": "karte", "ort": "Zuhause", "route": "zu Fuß", "hervorheben": true },
-        { "symbol": "📍", "text": "Wo bin ich?", "typ": "karte" },
-        { "symbol": "🩺", "text": "Weg zum Arzt", "typ": "karte", "ort": "Arzt", "route": "Auto" }
+        {
+          "symbol": "🏠",
+          "text": "Weg nach Hause",
+          "typ": "karte",
+          "ort": "Zuhause",
+          "route": "zu Fuß",
+          "hervorheben": true
+        },
+        {
+          "symbol": "📍",
+          "text": "Wo bin ich?",
+          "typ": "karte"
+        },
+        {
+          "symbol": "🩺",
+          "text": "Weg zum Arzt",
+          "typ": "karte",
+          "ort": "Arzt",
+          "route": "Auto"
+        }
+      ]
+    },
+    "videoanruf": {
+      "titel": "Video-Anruf",
+      "kacheln": [
+        {
+          "symbol": "👩",
+          "text": "Anna",
+          "typ": "facetime",
+          "person": "Anna"
+        },
+        {
+          "symbol": "👨",
+          "text": "Peter",
+          "typ": "facetime",
+          "person": "Peter"
+        }
       ]
     }
   }

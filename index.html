@@ -90,6 +90,10 @@
   <p class="klein">Nur für die Betreuung. Diese Angaben bleiben auf diesem Gerät und werden nicht ins Internet hochgeladen.
      Welche Namen und Orte hier erscheinen, bestimmt die Datei <b>inhalt.json</b> bei GitHub.</p>
 
+  <h2>Begrüßung</h2>
+  <p class="klein">Text, der oben auf der Startseite steht. Leer lassen = keine Begrüßung.</p>
+  <textarea id="ein-begruessung" style="min-height:90px;font-family:inherit;font-size:18px"></textarea>
+
   <h2>Personen (Handynummer mit Ländervorwahl, z. B. +49 170 1234567)</h2>
   <div id="ein-personen"></div>
   <h2>Orte (Adresse, wie man sie in Google Maps eingibt)</h2>
@@ -111,7 +115,7 @@
   </ol>
   <h2>Andere Apps öffnen (Kurzbefehle)</h2>
   <p>Für Apps ohne eigenen Link (z. B. Fotos, Kamera, Wetter) einmal in der App <b>Kurzbefehle</b> einen Kurzbefehl anlegen:
-     „+“ → Aktion „App öffnen“ → App wählen → Namen geben, genau wie in inhalt.json (z. B. „Fotos öffnen“).</p>
+     „+“ → Aktion „App öffnen“ → App wählen → Namen geben, genau wie in inhalt.json (z. B. „Fotos öffnen“, „Kamera öffnen“). Für die Kamera geht auch die Aktion „Kamera öffnen“ (startet direkt im Fotomodus).</p>
 
   <h2>Hilfe holen (FaceTime, Bildschirm teilen)</h2>
   <p>Die Kachel „Hilfe holen“ startet einen FaceTime-Anruf bei der Betreuung. Im Anruf: „•••“ (Mehr) → „Bildschirm teilen“.
@@ -130,7 +134,7 @@
 <div id="meldung"></div>
 
 <script>
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const PRE = 'mst-';                       // Präfix für alle Speicherschlüssel (gemeinsamer Speicher unter app-laden.github.io)
 const SPEICHER = PRE + 'geraet';          // { personen:{Name:Nummer}, orte:{Name:Adresse} }
 
@@ -141,7 +145,9 @@ let verlauf = [];
 /* ---------- Gerätespeicher ---------- */
 function ladeGeraet(){
   try{ const d = JSON.parse(localStorage.getItem(SPEICHER) || '{}');
-       return { personen: d.personen || {}, orte: d.orte || {} }; }
+       const g = { personen: d.personen || {}, orte: d.orte || {} };
+       if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
+       return g; }
   catch(e){ return { personen:{}, orte:{} }; }
 }
 function speichereGeraet(d){
@@ -175,6 +181,12 @@ function uhr(){
 /* ---------- Anzeige ---------- */
 function esc(s){ return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
+// Begrüßung aus der Einrichtung; solange dort nichts gespeichert ist, der Text aus inhalt.json
+function begruessung(){
+  const g = ladeGeraet();
+  return (typeof g.begruessung === 'string') ? g.begruessung.trim() : (inhalt.hinweis || '');
+}
+
 function fehltWert(k){
   const g = ladeGeraet();
   if(k.person && ['whatsapp','anruf','sms','facetime'].includes(k.typ) && !k.nummer) return !g.personen[k.person];
@@ -189,7 +201,8 @@ function zeigeSeite(name){
   const s = seiten[name];
   document.documentElement.style.setProperty('--s', Number(inhalt.schrift) || 1);
   const hw = document.getElementById('hinweis');
-  if(name === 'start' && inhalt.hinweis){ hw.textContent = inhalt.hinweis; hw.style.display = 'block'; }
+  const gruss = begruessung();
+  if(name === 'start' && gruss){ hw.textContent = gruss; hw.style.display = 'block'; }
   else hw.style.display = 'none';
 
   let html = '';
@@ -340,6 +353,7 @@ function oeffneEinrichtung(){
   const on = [...new Set([...b.orte, ...Object.keys(g.orte)])];
   document.getElementById('ein-personen').innerHTML = pn.map(n => feld('personen', n, g.personen[n])).join('') || '<p class="klein">Keine Personen in inhalt.json.</p>';
   document.getElementById('ein-orte').innerHTML = on.map(n => feld('orte', n, g.orte[n])).join('') || '<p class="klein">Keine Orte in inhalt.json.</p>';
+  document.getElementById('ein-begruessung').value = begruessung();
   document.getElementById('ein-text').value = JSON.stringify(g, null, 1);
   document.getElementById('ein-version').textContent = VERSION;
   document.getElementById('haupt').style.display = 'none';
@@ -354,7 +368,7 @@ function schliesseEinrichtung(){
 }
 document.getElementById('ein-zurueck').onclick = schliesseEinrichtung;
 document.getElementById('ein-speichern').onclick = () => {
-  const g = { personen:{}, orte:{} };
+  const g = { personen:{}, orte:{}, begruessung: document.getElementById('ein-begruessung').value.trim() };
   document.querySelectorAll('#einrichtung input[data-art]').forEach(i => {
     const v = i.value.trim(); if(v) g[i.dataset.art][i.dataset.name] = v;
   });
@@ -369,7 +383,9 @@ document.getElementById('ein-kopieren').onclick = async () => {
 document.getElementById('ein-uebernehmen').onclick = () => {
   try{
     const d = JSON.parse(document.getElementById('ein-text').value);
-    speichereGeraet({ personen: d.personen || {}, orte: d.orte || {} });
+    const g = { personen: d.personen || {}, orte: d.orte || {} };
+    if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
+    speichereGeraet(g);
     oeffneEinrichtung(); meldung('Übernommen.');
   }catch(e){ meldung('Text ist nicht lesbar.'); }
 };
