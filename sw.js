@@ -1,5 +1,5 @@
 // Mein Start – Service Worker
-const VERSION = '0.1.2';
+const VERSION = '0.2.0';
 const CACHE = 'mst-cache-' + VERSION;
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 

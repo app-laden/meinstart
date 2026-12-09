@@ -57,6 +57,7 @@
   .zurueck{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;
     min-height:calc(84px * var(--s));margin:0 0 18px;background:var(--blau);color:#fff;border:3px solid #000;
     border-radius:22px;font:inherit;font-size:calc(30px * var(--s));font-weight:800;cursor:pointer}
+  #fuss{text-align:center;color:var(--grau);font-size:calc(17px * var(--s));font-weight:600;margin:44px 0 8px}
   #meldung{position:fixed;left:0;right:0;bottom:0;padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);
     background:#000;color:#fff;font-size:calc(26px * var(--s));font-weight:700;text-align:center;
     transform:translateY(110%);transition:transform .2s;z-index:10}
@@ -71,6 +72,13 @@
     border-radius:12px;background:#fff}
   #einrichtung button.haupt{background:var(--blau);color:#fff}
   #einrichtung p,#einrichtung li{line-height:1.4}
+  #einrichtung button.zurueck{background:var(--blau);color:#fff;width:100%;margin:0 0 18px;font-size:26px}
+  #einrichtung select{font-size:18px;padding:10px;border:2px solid #000;border-radius:10px;background:#fff}
+  #einrichtung .zeile{border:2px solid #999;border-radius:14px;padding:6px 12px 12px;margin:10px 0;background:#fff}
+  #einrichtung .zeile .reihe{display:flex;gap:8px;align-items:flex-end}
+  #einrichtung .zeile .reihe > div{flex:1}
+  #einrichtung .zeile select.sym{font-size:26px;padding:6px}
+  #einrichtung button.weg{margin:0;padding:10px 14px}
   #einrichtung .klein{font-size:15px;color:var(--grau)}
 </style>
 </head>
@@ -82,23 +90,28 @@
   </div>
   <div id="hinweis"></div>
   <div id="seite"></div>
+  <div id="fuss">© Copyright by app-laden.github.io, Version <span id="fuss-version"></span></div>
 </div>
 
 <div id="einrichtung">
   <button class="zurueck" id="ein-zurueck">◀ Fertig</button>
   <h1 style="font-size:28px">Einrichtung</h1>
   <p class="klein">Nur für die Betreuung. Diese Angaben bleiben auf diesem Gerät und werden nicht ins Internet hochgeladen.
-     Welche Namen und Orte hier erscheinen, bestimmt die Datei <b>inhalt.json</b> bei GitHub.</p>
+     Welche Kacheln es gibt, bestimmt die Datei <b>inhalt.json</b> bei GitHub; die Personen und Orte trägst du hier ein.</p>
 
   <h2>Begrüßung</h2>
   <p class="klein">Text, der oben auf der Startseite steht. Leer lassen = keine Begrüßung.</p>
   <textarea id="ein-begruessung" style="min-height:90px;font-family:inherit;font-size:18px"></textarea>
 
-  <h2>Personen (Handynummer mit Ländervorwahl, z. B. +49 170 1234567)</h2>
-  <div id="ein-personen"></div>
-  <h2>Orte (Adresse, wie man sie in Google Maps eingibt)</h2>
-  <div id="ein-orte"></div>
-  <button class="haupt" id="ein-speichern">Speichern</button>
+  <h2>Kontakte</h2>
+  <p class="klein">Jeder Kontakt bekommt einen oder mehrere <b>Aliase</b>: <b>Zahlen</b> für Personen (Nachricht, Anrufen, Video-Anruf),
+     <b>Buchstaben</b> für Orte (Karte und Weg). Beides geht auch, z. B. „3 B“ für jemanden, den man anruft und besucht.
+     <b>1</b> ist die Betreuung (Hilfe holen), <b>Z</b> ist Zuhause. Was wo erscheint, legt <b>inhalt.json</b> fest.
+     Unter jedem Kontakt steht, wo er gerade erscheint. Handynummer am besten mit +49 …; die Adresse so, wie man sie in Google Maps eingibt.</p>
+  <div id="ein-kontakte"></div>
+  <button id="ein-kontakt-neu">＋ Person (Zahl)</button>
+  <button id="ein-ort-neu">＋ Ort (Buchstabe)</button>
+  <div style="margin-top:22px"><button class="haupt" id="ein-speichern">Speichern</button></div>
 
   <h2>Sichern / Übertragen</h2>
   <p class="klein">Text kopieren und z. B. per Nachricht an sich selbst schicken. Zum Wiederherstellen einfügen und „Übernehmen“ tippen.</p>
@@ -119,7 +132,7 @@
 
   <h2>Hilfe holen (FaceTime, Bildschirm teilen)</h2>
   <p>Die Kachel „Hilfe holen“ startet einen FaceTime-Anruf bei der Betreuung. Im Anruf: „•••“ (Mehr) → „Bildschirm teilen“.
-     Damit das klappt: Die Nummer der Betreuung muss hier <b>und</b> in den Kontakten des iPhones gespeichert sein, FaceTime muss eingeschaltet sein (Einstellungen → Apps → FaceTime).
+     Damit das klappt: Die Betreuung muss oben als Kontakt mit dem Alias 1 eingetragen sein; ihre Nummer muss außerdem in den Kontakten des iPhones gespeichert sein, FaceTime muss eingeschaltet sein (Einstellungen → Apps → FaceTime).
      Fernsteuern ist in der EU derzeit voraussichtlich gesperrt; Zuschauen und Ansagen geht.</p>
 
   <h2>Über diese App</h2>
@@ -134,7 +147,7 @@
 <div id="meldung"></div>
 
 <script>
-const VERSION = '0.1.2';
+const VERSION = '0.2.0';
 const PRE = 'mst-';                       // Präfix für alle Speicherschlüssel (gemeinsamer Speicher unter app-laden.github.io)
 const SPEICHER = PRE + 'geraet';          // { personen:{Name:Nummer}, orte:{Name:Adresse} }
 
@@ -143,15 +156,41 @@ let seitenName = 'start';
 let verlauf = [];
 
 /* ---------- Gerätespeicher ---------- */
+// Form: { kontakte:[{aliase:'1 A', name, symbol, nummer, adresse, route}], begruessung:'…' }
+// Regel: Zahlen = Personen (Telefonnummer), Buchstaben = Orte (Adresse); ein Kontakt darf beides haben („3 B“).
+// „Zuhause“ ist immer da (Alias Z). Ältere Formen (personen/orte/helfer) werden übernommen.
+function aliasListe(t){ return String(t || '').toUpperCase().split(/[\s,;]+/).filter(Boolean); }
+function normalisiere(d){
+  d = d || {};
+  let k = Array.isArray(d.kontakte) ? d.kontakte.slice() : null;
+  if(!k){                                   // Übernahme aus 0.1.x
+    k = []; let n = 1, b = 0;
+    let pers = Array.isArray(d.personen) ? d.personen : Object.entries(d.personen || {}).map(([name, nummer]) => ({ name, nummer }));
+    const orte = Array.isArray(d.orte) ? d.orte : Object.entries(d.orte || {}).map(([name, adresse]) => ({ name, adresse }));
+    const helfer = typeof d.helfer === 'string' ? d.helfer : 'Anselm';
+    pers = [...pers.filter(p => p.name === helfer), ...pers.filter(p => p.name !== helfer)];   // Betreuung bekommt die 1 (Hilfe holen)
+    pers.forEach(p => k.push({ aliase: String(n++), name:p.name, symbol:p.symbol, nummer:p.nummer }));
+    orte.forEach(o => {
+      if(o.name === 'Zuhause'){ k.push({ name:'Zuhause', symbol:o.symbol || '🏠', adresse:o.adresse, route:o.route }); return; }
+      k.push({ aliase:'ABCDEFGHIJKLMNOPQRSTUVWXY'[b++] || '', name:o.name, symbol:o.symbol || '📍', adresse:o.adresse, route:o.route });
+    });
+  }
+  k = k.filter(x => x && x.name).map(x => ({ aliase: aliasListe(x.aliase).join(' '), name:String(x.name), symbol:x.symbol || '🙂',
+        nummer:String(x.nummer || ''), adresse:String(x.adresse || ''), route:x.route || 'zu Fuß' }));
+  let z = k.findIndex(x => x.name === 'Zuhause');
+  const zuhause = z >= 0 ? k.splice(z, 1)[0] : { name:'Zuhause', symbol:'🏠', nummer:'', adresse:'', route:'zu Fuß' };
+  zuhause.aliase = 'Z'; if(zuhause.symbol === '🙂') zuhause.symbol = '🏠';
+  k.unshift(zuhause);
+  const g = { kontakte:k };
+  if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
+  return g;
+}
 function ladeGeraet(){
-  try{ const d = JSON.parse(localStorage.getItem(SPEICHER) || '{}');
-       const g = { personen: d.personen || {}, orte: d.orte || {} };
-       if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
-       return g; }
-  catch(e){ return { personen:{}, orte:{} }; }
+  try{ return normalisiere(JSON.parse(localStorage.getItem(SPEICHER) || '{}')); }
+  catch(e){ return normalisiere({}); }
 }
 function speichereGeraet(d){
-  try{ localStorage.setItem(SPEICHER, JSON.stringify(d)); return true; } catch(e){ return false; }
+  try{ localStorage.setItem(SPEICHER, JSON.stringify(normalisiere(d))); return true; } catch(e){ return false; }
 }
 
 /* ---------- Inhalt laden (immer frisch, sonst gespeicherte Fassung) ---------- */
@@ -187,12 +226,64 @@ function begruessung(){
   return (typeof g.begruessung === 'string') ? g.begruessung.trim() : (inhalt.hinweis || '');
 }
 
-function fehltWert(k){
-  const g = ladeGeraet();
-  if(k.person && ['whatsapp','anruf','sms','facetime'].includes(k.typ) && !k.nummer) return !g.personen[k.person];
-  if(k.ort) return !g.orte[k.ort];
-  return false;
+// Auswahl von Kontakten über Aliase:
+//  "alle" | "zahlen" | "buchstaben" | ["1","3","A"] (genau diese, in dieser Reihenfolge)
+function istZahl(a){ return /^\d+$/.test(a); }
+function istBuchstabe(a){ return /^[A-ZÄÖÜ]+$/.test(a); }
+function waehle(g, auswahl){
+  const mit = (test) => {
+    const paare = [];
+    g.kontakte.forEach(k => aliasListe(k.aliase).filter(test).forEach(a => paare.push([a, k])));
+    paare.sort((x, y) => (istZahl(x[0]) && istZahl(y[0])) ? x[0] - y[0] : (istZahl(x[0]) ? -1 : istZahl(y[0]) ? 1 : x[0].localeCompare(y[0])));
+    const aus = []; paare.forEach(([, k]) => { if(!aus.includes(k)) aus.push(k); });
+    const z = aus.findIndex(k => k.name === 'Zuhause'); if(z > 0) aus.unshift(aus.splice(z, 1)[0]);   // Zuhause immer oben
+    return aus;
+  };
+  if(Array.isArray(auswahl)){
+    const aus = [];
+    auswahl.map(a => String(a).toUpperCase()).forEach(a => { const k = g.kontakte.find(x => aliasListe(x.aliase).includes(a)); if(k && !aus.includes(k)) aus.push(k); });
+    return aus;
+  }
+  const w = String(auswahl || 'alle').toLowerCase();
+  if(w === 'zahlen') return mit(istZahl);
+  if(w === 'buchstaben') return mit(istBuchstabe);
+  return mit(() => true);
 }
+function kontaktVon(g, alias){ return g.kontakte.find(x => aliasListe(x.aliase).includes(String(alias).toUpperCase())); }
+const BRAUCHT = { whatsapp:'nummer', anruf:'nummer', sms:'nummer', facetime:'nummer', karte:'adresse' };
+
+// Platzhalter-Kacheln aus inhalt.json in echte Kacheln verwandeln:
+//  {"typ":"kontakte","aktion":"whatsapp|anruf|facetime|sms|karte","auswahl":"zahlen"} → eine Kachel je passendem Kontakt
+//    (Kontakte ohne Nummer bzw. ohne Adresse werden dort ausgelassen)
+//  {"typ":"facetime","alias":"H", …}  → einzelne Kachel für den Kontakt mit diesem Alias ({name} im Text wird ersetzt)
+function erweitere(kacheln){
+  const g = ladeGeraet(), aus = [];
+  (kacheln || []).forEach(k => {
+    if(k.typ === 'kontakte'){
+      const aktion = k.aktion || 'whatsapp', feld = BRAUCHT[aktion] || 'nummer';
+      const liste = waehle(g, k.auswahl || (aktion === 'karte' ? 'buchstaben' : 'zahlen')).filter(x => x[feld]);
+      if(!liste.length){ aus.push({ symbol:'👤', text: aktion === 'karte' ? 'Noch keine Orte' : 'Noch keine Kontakte', unter:'werden in der Einrichtung eingetragen', typ:'leer', _fehlt:true }); return; }
+      liste.forEach((x, i) => {
+        const n = { symbol:x.symbol, text:x.name, unter:k.unter || '', typ:aktion, person:x.name, nummer:x.nummer, nachricht:k.nachricht, audio:k.audio,
+                    hervorheben: k.hervorhebenErste && i === 0 };
+        if(aktion === 'karte'){ n.text = x.name === 'Zuhause' ? 'Weg nach Hause' : 'Weg zu: ' + x.name; n.ziel = x.adresse; n.route = k.route || x.route; n.unter = n.route; }
+        aus.push(n);
+      });
+    }else{
+      const n = Object.assign({}, k);
+      if(n.alias !== undefined){
+        const x = kontaktVon(g, n.alias);
+        const name = x ? x.name : '…';
+        ['text','unter','ansage'].forEach(f => { if(n[f]) n[f] = n[f].split('{name}').join(name); });
+        if(x){ n.person = x.name; n.nummer = x.nummer; if(n.typ === 'karte') n.ziel = x.adresse; if(!n.symbol) n.symbol = x.symbol; }
+        n._fehlt = !x || !x[BRAUCHT[n.typ] || 'nummer'];
+      }
+      aus.push(n);
+    }
+  });
+  return aus;
+}
+let aktuelleKacheln = [];
 
 function zeigeSeite(name){
   const seiten = inhalt.seiten || {};
@@ -208,8 +299,9 @@ function zeigeSeite(name){
   let html = '';
   if(name !== 'start') html += '<button class="zurueck" data-zurueck="1">◀ Zurück</button>';
   html += '<h1>' + esc(s.titel || '') + '</h1><div class="kacheln">';
-  (s.kacheln || []).forEach((k, i) => {
-    const fehlt = fehltWert(k);
+  aktuelleKacheln = erweitere(s.kacheln);
+  aktuelleKacheln.forEach((k, i) => {
+    const fehlt = k._fehlt;
     const unter = fehlt ? 'noch nicht eingerichtet' : (k.unter || '');
     html += '<button class="kachel' + (k.hervorheben ? ' hell' : '') + (fehlt ? ' fehlt' : '') + '" data-i="' + i + '">'
          +  '<span class="sym" aria-hidden="true">' + esc(k.symbol || '▶') + '</span>'
@@ -257,14 +349,13 @@ function tippe(k, el){
   sperre = true; setTimeout(() => sperre = false, 1500);
   if(el){ el.classList.add('gedrueckt'); setTimeout(() => el.classList.remove('gedrueckt'), 250); }
 
-  const g = ladeGeraet();
   switch(k.typ){
     case 'seite':
       verlauf.push(seitenName); zeigeSeite(k.ziel); break;
 
     case 'whatsapp': {
       if(k.person){
-        const nr = g.personen[k.person];
+        const nr = k.nummer;
         if(!nr){ meldung('Diese Person ist noch nicht eingerichtet.'); return; }
         const z = nurZiffern(nr);
         const t = k.nachricht ? '&text=' + encodeURIComponent(k.nachricht) : '';
@@ -278,15 +369,15 @@ function tippe(k, el){
     }
 
     case 'anruf': case 'sms': {
-      const nr = g.personen[k.person] || k.nummer;
+      const nr = k.nummer;
       if(!nr){ meldung('Diese Person ist noch nicht eingerichtet.'); return; }
       window.location.href = (k.typ === 'anruf' ? 'tel:' : 'sms:') + String(nr).replace(/[^\d+]/g, '');
       break;
     }
 
     case 'karte': {
-      const ziel = k.ort ? g.orte[k.ort] : k.ziel;
-      if(k.ort && !ziel){ meldung('Dieser Ort ist noch nicht eingerichtet.'); return; }
+      const ziel = k.ziel;
+      if(k._fehlt && !ziel){ meldung('Dieser Ort ist noch nicht eingerichtet.'); return; }
       meldung('Google Maps wird geöffnet …');
       if(!ziel){                                      // nur Karte mit eigenem Standort
         oeffne('comgooglemaps://', 'https://www.google.com/maps/@?api=1&map_action=map');
@@ -302,7 +393,7 @@ function tippe(k, el){
     }
 
     case 'facetime': {          // Video-Anruf (oder mit "audio": true nur Ton) – z. B. „Hilfe holen“ mit Bildschirm teilen
-      const nr = g.personen[k.person] || k.nummer;
+      const nr = k.nummer;
       if(!nr){ meldung('Diese Person ist noch nicht eingerichtet.'); return; }
       const ziel = String(nr).includes('@') ? nr : '+' + nurZiffern(nr);
       meldung(k.ansage || ('Gleich klingelt es bei ' + (k.person || '…') + '.'), 4000);
@@ -322,6 +413,9 @@ function tippe(k, el){
       meldung('Wird geöffnet …');
       oeffne(k.url, k.ersatz || null); break;
 
+    case 'leer':
+      meldung('Bitte zuerst in der Einrichtung eintragen.'); break;
+
     default:
       meldung('Diese Kachel ist noch nicht fertig.');
   }
@@ -330,31 +424,86 @@ function tippe(k, el){
 document.getElementById('seite').addEventListener('click', e => {
   if(e.target.closest('[data-zurueck]')){ zeigeSeite(verlauf.pop() || 'start'); return; }
   const b = e.target.closest('.kachel'); if(!b) return;
-  const k = (inhalt.seiten[seitenName].kacheln || [])[+b.dataset.i];
+  const k = aktuelleKacheln[+b.dataset.i];
   if(k) tippe(k, b);
 });
 
 /* ---------- Einrichtung (versteckt: Uhr 3 Sekunden halten, oder Adresse mit #einrichtung) ---------- */
-function benoetigt(){
-  const p = new Set(), o = new Set();
-  Object.values(inhalt.seiten || {}).forEach(s => (s.kacheln || []).forEach(k => {
-    if(k.person) p.add(k.person); if(k.ort) o.add(k.ort);
-  }));
-  return { personen:[...p], orte:[...o] };
+const SYMBOLE = ['🙂','👩','👨','👵','👴','👧','👦','🧑','👩‍🦳','👨‍🦳','🧔','👶','🏠','🩺','🏥','💊','🛒','⛪','🏛️','☕','🍽️','🌳','🚉','🚌','⭐'];
+const WEGE = ['zu Fuß','Auto','Bus','Rad'];
+// Kontaktauswahl des Browsers (Contact Picker). Auf dem iPhone derzeit nur, wenn in Safari als Funktion freigeschaltet –
+// sonst hilft das iOS-Angebot „Kontakt automatisch ausfüllen“ über der Tastatur (autocomplete-Felder).
+const KONTAKTE = ('contacts' in navigator) && ('ContactsManager' in window);
+async function ausKontakten(zeile){
+  try{
+    const [c] = await navigator.contacts.select(['name','tel','address'], { multiple:false }); if(!c) return;
+    const name = zeile.querySelector('.name'); if(!name.value && c.name && c.name[0]) name.value = c.name[0];
+    if(c.tel && c.tel[0]) zeile.querySelector('.nummer').value = c.tel[0];
+    const a = c.address && c.address[0];
+    if(a) zeile.querySelector('.adresse').value = [(a.addressLine || []).join(' '), [a.postalCode, a.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    meldung('Übernommen – bitte „Speichern“ tippen.');
+  }catch(e){ meldung('Kontakte nicht verfügbar.'); }
 }
-function feld(art, name, wert){
-  return '<label>' + esc(name) + '</label><input data-art="' + art + '" data-name="' + esc(name) + '" value="' + esc(wert || '') + '"'
-       + (art === 'personen' ? ' type="tel" inputmode="tel" placeholder="+49 …"' : ' placeholder="Straße Nr, PLZ Ort"') + '>';
+function auswahl(liste, wert, cls){
+  if(!liste.includes(wert)) liste = [wert, ...liste];
+  return '<select class="' + cls + '">' + liste.map(x => '<option' + (x === wert ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
+}
+// Wo erscheint ein Kontakt laut inhalt.json?
+function verwendung(x){
+  const orte = [], g = { kontakte:[x] };
+  Object.entries(inhalt.seiten || {}).forEach(([sn, s]) => (s.kacheln || []).forEach(k => {
+    const seite = s.titel || sn;
+    if(k.typ === 'kontakte'){ if(waehle(g, k.auswahl || (k.aktion === 'karte' ? 'buchstaben' : 'zahlen')).length) orte.push(seite + (x[BRAUCHT[k.aktion] || 'nummer'] ? '' : ' (fehlt ' + (BRAUCHT[k.aktion] === 'adresse' ? 'Adresse' : 'Nummer') + ')')); }
+    else if(k.alias !== undefined && aliasListe(x.aliase).includes(String(k.alias).toUpperCase())) orte.push(seite + ': ' + (k.text || '').replace('{name}', x.name));
+  }));
+  return [...new Set(orte)];
+}
+function kontaktZeile(x){
+  const fest = x.name === 'Zuhause';
+  const wo = x.name ? verwendung(x) : [];
+  return '<div class="zeile"><div class="reihe">'
+    + '<div style="flex:0 0 5.5em"><label>Alias</label><input class="aliase" value="' + esc(x.aliase) + '"' + (fest ? ' readonly' : '') + ' placeholder="1 A" autocapitalize="characters"></div>'
+    + '<div style="flex:0 0 auto"><label>Bild</label>' + auswahl(SYMBOLE, x.symbol || '🙂', 'sym') + '</div>'
+    + (fest ? '' : '<div style="flex:0 0 auto;margin-left:auto"><button class="weg" title="entfernen">✕</button></div>') + '</div>'
+    + '<label>Name</label><input class="name" autocomplete="name" value="' + esc(x.name) + '"' + (fest ? ' readonly' : '') + ' placeholder="z. B. Tochter Anna">'
+    + '<label>Handynummer</label><input class="nummer" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(x.nummer) + '" placeholder="+49 170 …">'
+    + '<label>Adresse</label><input class="adresse" autocomplete="street-address" value="' + esc(x.adresse) + '" placeholder="Straße Nr, PLZ Ort">'
+    + '<div class="reihe"><div style="flex:0 0 auto"><label>Weg</label>' + auswahl(WEGE, x.route || 'zu Fuß', 'route') + '</div></div>'
+    + (KONTAKTE ? '<button class="kontakt">📇 Aus Kontakten übernehmen</button>' : '')
+    + '<p class="klein" style="margin:8px 0 0">' + (wo.length ? 'Erscheint bei: ' + esc(wo.join(' · ')) : 'Erscheint derzeit nirgends.') + '</p></div>';
+}
+function leseEinrichtung(){
+  const g = { kontakte:[], begruessung: document.getElementById('ein-begruessung').value.trim() };
+  document.querySelectorAll('#ein-kontakte .zeile').forEach(z => {
+    const name = z.querySelector('.name').value.trim(); if(!name) return;
+    g.kontakte.push({ aliase: z.querySelector('.aliase').value, name, symbol: z.querySelector('.sym').value,
+      nummer: z.querySelector('.nummer').value.trim(), adresse: z.querySelector('.adresse').value.trim(), route: z.querySelector('.route').value });
+  });
+  return g;
+}
+function doppelteAliase(g){
+  const gesehen = {}, doppelt = new Set();
+  g.kontakte.forEach(k => aliasListe(k.aliase).forEach(a => { if(gesehen[a]) doppelt.add(a); gesehen[a] = 1; }));
+  return [...doppelt];
+}
+function naechsterBuchstabe(){
+  const belegt = new Set();
+  document.querySelectorAll('#ein-kontakte .aliase').forEach(i => aliasListe(i.value).forEach(a => belegt.add(a)));
+  for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXY') if(!belegt.has(c)) return c;
+  return '';
+}
+function naechsteZahl(){
+  let max = 0;
+  document.querySelectorAll('#ein-kontakte .aliase').forEach(i => aliasListe(i.value).filter(istZahl).forEach(a => max = Math.max(max, +a)));
+  return String(max + 1);
+}
+function zeigeEinrichtung(g){
+  document.getElementById('ein-kontakte').innerHTML = g.kontakte.map(kontaktZeile).join('');
+  document.getElementById('ein-text').value = JSON.stringify(g, null, 1);
 }
 function oeffneEinrichtung(){
-  const g = ladeGeraet(), b = benoetigt();
-  // auch Einträge zeigen, die gespeichert sind, aber in inhalt.json gerade nicht vorkommen
-  const pn = [...new Set([...b.personen, ...Object.keys(g.personen)])];
-  const on = [...new Set([...b.orte, ...Object.keys(g.orte)])];
-  document.getElementById('ein-personen').innerHTML = pn.map(n => feld('personen', n, g.personen[n])).join('') || '<p class="klein">Keine Personen in inhalt.json.</p>';
-  document.getElementById('ein-orte').innerHTML = on.map(n => feld('orte', n, g.orte[n])).join('') || '<p class="klein">Keine Orte in inhalt.json.</p>';
+  zeigeEinrichtung(ladeGeraet());
   document.getElementById('ein-begruessung').value = begruessung();
-  document.getElementById('ein-text').value = JSON.stringify(g, null, 1);
   document.getElementById('ein-version').textContent = VERSION;
   document.getElementById('haupt').style.display = 'none';
   document.getElementById('einrichtung').style.display = 'block';
@@ -367,13 +516,25 @@ function schliesseEinrichtung(){
   zeigeSeite(seitenName);
 }
 document.getElementById('ein-zurueck').onclick = schliesseEinrichtung;
+function neuerKontakt(x){
+  document.getElementById('ein-kontakte').insertAdjacentHTML('beforeend', kontaktZeile(x));
+  const z = document.querySelectorAll('#ein-kontakte .zeile'); z[z.length - 1].querySelector('.name').focus();
+}
+document.getElementById('ein-kontakt-neu').onclick = () => neuerKontakt({ aliase:naechsteZahl(), name:'', nummer:'', adresse:'', symbol:'🙂', route:'zu Fuß' });
+document.getElementById('ein-ort-neu').onclick = () => neuerKontakt({ aliase:naechsterBuchstabe(), name:'', nummer:'', adresse:'', symbol:'📍', route:'zu Fuß' });
+document.getElementById('einrichtung').addEventListener('click', e => {
+  const k = e.target.closest('button.kontakt'); if(k){ ausKontakten(k.closest('.zeile')); return; }
+  const b = e.target.closest('button.weg'); if(!b) return;
+  const z = b.closest('.zeile'); const n = z.querySelector('.name').value.trim();
+  if(!n || confirm('„' + n + '“ entfernen? (Wird erst mit „Speichern“ übernommen.)')) z.remove();
+});
 document.getElementById('ein-speichern').onclick = () => {
-  const g = { personen:{}, orte:{}, begruessung: document.getElementById('ein-begruessung').value.trim() };
-  document.querySelectorAll('#einrichtung input[data-art]').forEach(i => {
-    const v = i.value.trim(); if(v) g[i.dataset.art][i.dataset.name] = v;
-  });
-  meldung(speichereGeraet(g) ? 'Gespeichert.' : 'Speichern nicht möglich!');
-  document.getElementById('ein-text').value = JSON.stringify(g, null, 1);
+  const g = leseEinrichtung();
+  const d = doppelteAliase(normalisiere(g));
+  if(d.length){ meldung('Alias doppelt vergeben: ' + d.join(', ') + ' – bitte ändern.', 4000); return; }
+  const ok = speichereGeraet(g);
+  zeigeEinrichtung(ladeGeraet());
+  meldung(ok ? 'Gespeichert.' : 'Speichern nicht möglich!');
 };
 document.getElementById('ein-kopieren').onclick = async () => {
   const t = document.getElementById('ein-text');
@@ -382,10 +543,7 @@ document.getElementById('ein-kopieren').onclick = async () => {
 };
 document.getElementById('ein-uebernehmen').onclick = () => {
   try{
-    const d = JSON.parse(document.getElementById('ein-text').value);
-    const g = { personen: d.personen || {}, orte: d.orte || {} };
-    if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
-    speichereGeraet(g);
+    speichereGeraet(JSON.parse(document.getElementById('ein-text').value));
     oeffneEinrichtung(); meldung('Übernommen.');
   }catch(e){ meldung('Text ist nicht lesbar.'); }
 };
@@ -433,6 +591,7 @@ if('serviceWorker' in navigator){
 /* ---------- Start ---------- */
 (async function(){
   uhr(); setInterval(uhr, 15000);
+  document.getElementById('fuss-version').textContent = VERSION;
   inhalt = await ladeInhalt();
   document.title = inhalt.titel || 'Mein Start';
   zeigeSeite('start');
