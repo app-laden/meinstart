@@ -44,6 +44,7 @@
     padding:14px 18px;background:var(--kachel);color:#000;border:3px solid #000;border-radius:22px;
     font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 0 #000}
   .kachel .sym{font-size:calc(48px * var(--s));line-height:1;flex:0 0 auto;width:1.25em;text-align:center}
+  .kachel img.foto{flex:0 0 auto;width:calc(72px * var(--s));height:calc(72px * var(--s));border-radius:50%;object-fit:cover;border:3px solid #000;background:#fff}
   .kachel .txt{flex:1 1 auto;min-width:0}
   .kachel .t{display:block;font-size:calc(30px * var(--s));font-weight:800;line-height:1.15}
   .kachel .u{display:block;font-size:calc(19px * var(--s));font-weight:600;color:var(--grau);margin-top:4px}
@@ -79,6 +80,15 @@
   #einrichtung .zeile .reihe > div{flex:1}
   #einrichtung .zeile select.sym{font-size:26px;padding:6px}
   #einrichtung button.weg{margin:0;padding:10px 14px}
+  #einrichtung .kopf{display:flex;align-items:center;gap:12px}
+  #einrichtung .buchst{font-size:34px;font-weight:900;width:1.3em;text-align:center}
+  #einrichtung .fotowahl{display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;
+    border:3px solid #000;overflow:hidden;font-size:34px;background:#f2f2ec;cursor:pointer;flex:0 0 auto}
+  #einrichtung .fotowahl img{width:100%;height:100%;object-fit:cover}
+  #einrichtung .haken{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 2px}
+  #einrichtung .haken label{display:flex;align-items:center;gap:6px;font-weight:600;margin:0}
+  #einrichtung .haken input{width:26px;height:26px;margin:0}
+  #einrichtung .nr{font-weight:900;color:var(--grau)}
   #einrichtung .klein{font-size:15px;color:var(--grau)}
 </style>
 </head>
@@ -104,14 +114,15 @@
   <textarea id="ein-begruessung" style="min-height:90px;font-family:inherit;font-size:18px"></textarea>
 
   <h2>Kontakte</h2>
-  <p class="klein">Jeder Kontakt bekommt einen oder mehrere <b>Aliase</b>: <b>Zahlen</b> für Personen (Nachricht, Anrufen, Video-Anruf),
-     <b>Buchstaben</b> für Orte (Karte und Weg). Beides geht auch, z. B. „3 B“ für jemanden, den man anruft und besucht.
-     <b>1</b> ist die Betreuung (Hilfe holen), <b>Z</b> ist Zuhause. Was wo erscheint, legt <b>inhalt.json</b> fest.
-     Unter jedem Kontakt steht, wo er gerade erscheint. Handynummer am besten mit +49 …; die Adresse so, wie man sie in Google Maps eingibt.</p>
+  <p class="klein">Freunde, Familie, Ärzte, Orte … Jeder Eintrag hat einen Buchstaben (A, B, C …) und drei Felder:
+     <b>.1</b> Name (mit Foto), <b>.2</b> Telefonnummer, <b>.3</b> Adresse. Mit den Haken legst du fest, wo der Eintrag erscheint.
+     A ist immer „Zuhause“. Die Haken-Arten kommen aus inhalt.json – kommt eine neue Funktion dazu, erscheint hier automatisch ein neuer Haken.</p>
   <div id="ein-kontakte"></div>
-  <button id="ein-kontakt-neu">＋ Person (Zahl)</button>
-  <button id="ein-ort-neu">＋ Ort (Buchstabe)</button>
-  <div style="margin-top:22px"><button class="haupt" id="ein-speichern">Speichern</button></div>
+  <button id="ein-kontakt-neu">＋ Eintrag hinzufügen</button>
+  <label class="klein" style="display:block;margin-top:12px">Aus dem Adressbuch: in der App <b>Kontakte</b> den Kontakt öffnen → „Kontakt teilen“ → „In Dateien sichern“; dann hier:</label>
+  <button id="ein-vcf-knopf">📇 Kontaktkarte (.vcf) übernehmen</button>
+  <input type="file" id="ein-vcf" accept=".vcf,text/vcard,text/x-vcard" multiple hidden>
+  <button id="ein-picker" style="display:none">📇 Aus Adressbuch wählen</button>  <div style="margin-top:22px"><button class="haupt" id="ein-speichern">Speichern</button></div>
 
   <h2>Sichern / Übertragen</h2>
   <p class="klein">Text kopieren und z. B. per Nachricht an sich selbst schicken. Zum Wiederherstellen einfügen und „Übernehmen“ tippen.</p>
@@ -132,7 +143,7 @@
 
   <h2>Hilfe holen (FaceTime, Bildschirm teilen)</h2>
   <p>Die Kachel „Hilfe holen“ startet einen FaceTime-Anruf bei der Betreuung. Im Anruf: „•••“ (Mehr) → „Bildschirm teilen“.
-     Damit das klappt: Die Betreuung muss oben als Kontakt mit dem Alias 1 eingetragen sein; ihre Nummer muss außerdem in den Kontakten des iPhones gespeichert sein, FaceTime muss eingeschaltet sein (Einstellungen → Apps → FaceTime).
+     Damit das klappt: Die Betreuung muss oben als Kontakt mit dem Haken „Hilfe holen“ eingetragen sein; ihre Nummer muss außerdem in den Kontakten des iPhones gespeichert sein, FaceTime muss eingeschaltet sein (Einstellungen → Apps → FaceTime).
      Fernsteuern ist in der EU derzeit voraussichtlich gesperrt; Zuschauen und Ansagen geht.</p>
 
   <h2>Über diese App</h2>
@@ -147,7 +158,7 @@
 <div id="meldung"></div>
 
 <script>
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const PRE = 'mst-';                       // Präfix für alle Speicherschlüssel (gemeinsamer Speicher unter app-laden.github.io)
 const SPEICHER = PRE + 'geraet';          // { personen:{Name:Nummer}, orte:{Name:Adresse} }
 
@@ -156,30 +167,37 @@ let seitenName = 'start';
 let verlauf = [];
 
 /* ---------- Gerätespeicher ---------- */
-// Form: { kontakte:[{aliase:'1 A', name, symbol, nummer, adresse, route}], begruessung:'…' }
-// Regel: Zahlen = Personen (Telefonnummer), Buchstaben = Orte (Adresse); ein Kontakt darf beides haben („3 B“).
-// „Zuhause“ ist immer da (Alias Z). Ältere Formen (personen/orte/helfer) werden übernommen.
+// Form: { kontakte:[{name, nummer, adresse, foto, route, haken:{anruf:true, maps:false, …}}], begruessung }
+// kontakte[0] ist immer „Zuhause“ (Buchstabe A). Ältere Formen (0.1.x personen/orte, 0.2 aliase) werden übernommen.
 function aliasListe(t){ return String(t || '').toUpperCase().split(/[\s,;]+/).filter(Boolean); }
-function normalisiere(d){
-  d = d || {};
-  let k = Array.isArray(d.kontakte) ? d.kontakte.slice() : null;
-  if(!k){                                   // Übernahme aus 0.1.x
-    k = []; let n = 1, b = 0;
-    let pers = Array.isArray(d.personen) ? d.personen : Object.entries(d.personen || {}).map(([name, nummer]) => ({ name, nummer }));
-    const orte = Array.isArray(d.orte) ? d.orte : Object.entries(d.orte || {}).map(([name, adresse]) => ({ name, adresse }));
-    const helfer = typeof d.helfer === 'string' ? d.helfer : 'Anselm';
-    pers = [...pers.filter(p => p.name === helfer), ...pers.filter(p => p.name !== helfer)];   // Betreuung bekommt die 1 (Hilfe holen)
-    pers.forEach(p => k.push({ aliase: String(n++), name:p.name, symbol:p.symbol, nummer:p.nummer }));
-    orte.forEach(o => {
-      if(o.name === 'Zuhause'){ k.push({ name:'Zuhause', symbol:o.symbol || '🏠', adresse:o.adresse, route:o.route }); return; }
-      k.push({ aliase:'ABCDEFGHIJKLMNOPQRSTUVWXY'[b++] || '', name:o.name, symbol:o.symbol || '📍', adresse:o.adresse, route:o.route });
+function altZuKontakten(d){
+  if(Array.isArray(d.kontakte)){
+    return d.kontakte.map(x => {
+      if(x && x.haken) return x;
+      const al = aliasListe(x && x.aliase);
+      return Object.assign({}, x, { haken:{ anruf: al.some(a => /^\d+$/.test(a)), maps: x.name === 'Zuhause' || al.some(a => /^[A-Z]+$/.test(a) && a !== 'Z' || a === 'Z'), hilfe: al.includes('1') } });
     });
   }
-  k = k.filter(x => x && x.name).map(x => ({ aliase: aliasListe(x.aliase).join(' '), name:String(x.name), symbol:x.symbol || '🙂',
-        nummer:String(x.nummer || ''), adresse:String(x.adresse || ''), route:x.route || 'zu Fuß' }));
+  const k = [];
+  const pers = Array.isArray(d.personen) ? d.personen : Object.entries(d.personen || {}).map(([name, nummer]) => ({ name, nummer }));
+  const orte = Array.isArray(d.orte) ? d.orte : Object.entries(d.orte || {}).map(([name, adresse]) => ({ name, adresse }));
+  const helfer = typeof d.helfer === 'string' ? d.helfer : 'Anselm';
+  pers.forEach(p => k.push({ name:p.name, nummer:p.nummer, haken:{ anruf:true, hilfe: p.name === helfer } }));
+  orte.forEach(o => {
+    const gleich = k.find(x => x.name === o.name);
+    if(gleich){ gleich.adresse = o.adresse; gleich.route = o.route; gleich.haken.maps = true; }
+    else k.push({ name:o.name, adresse:o.adresse, route:o.route, haken:{ maps:true } });
+  });
+  return k;
+}
+function normalisiere(d){
+  d = d || {};
+  let k = altZuKontakten(d).filter(x => x && x.name).map(x => ({
+    name:String(x.name), nummer:String(x.nummer || ''), adresse:String(x.adresse || ''),
+    foto: typeof x.foto === 'string' && x.foto.startsWith('data:image') ? x.foto : '',
+    route: x.route || 'zu Fuß', haken: Object.assign({}, x.haken || {}) }));
   let z = k.findIndex(x => x.name === 'Zuhause');
-  const zuhause = z >= 0 ? k.splice(z, 1)[0] : { name:'Zuhause', symbol:'🏠', nummer:'', adresse:'', route:'zu Fuß' };
-  zuhause.aliase = 'Z'; if(zuhause.symbol === '🙂') zuhause.symbol = '🏠';
+  const zuhause = z >= 0 ? k.splice(z, 1)[0] : { name:'Zuhause', nummer:'', adresse:'', foto:'', route:'zu Fuß', haken:{ maps:true } };
   k.unshift(zuhause);
   const g = { kontakte:k };
   if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
@@ -226,57 +244,50 @@ function begruessung(){
   return (typeof g.begruessung === 'string') ? g.begruessung.trim() : (inhalt.hinweis || '');
 }
 
-// Auswahl von Kontakten über Aliase:
-//  "alle" | "zahlen" | "buchstaben" | ["1","3","A"] (genau diese, in dieser Reihenfolge)
-function istZahl(a){ return /^\d+$/.test(a); }
-function istBuchstabe(a){ return /^[A-ZÄÖÜ]+$/.test(a); }
-function waehle(g, auswahl){
-  const mit = (test) => {
-    const paare = [];
-    g.kontakte.forEach(k => aliasListe(k.aliase).filter(test).forEach(a => paare.push([a, k])));
-    paare.sort((x, y) => (istZahl(x[0]) && istZahl(y[0])) ? x[0] - y[0] : (istZahl(x[0]) ? -1 : istZahl(y[0]) ? 1 : x[0].localeCompare(y[0])));
-    const aus = []; paare.forEach(([, k]) => { if(!aus.includes(k)) aus.push(k); });
-    const z = aus.findIndex(k => k.name === 'Zuhause'); if(z > 0) aus.unshift(aus.splice(z, 1)[0]);   // Zuhause immer oben
-    return aus;
-  };
-  if(Array.isArray(auswahl)){
-    const aus = [];
-    auswahl.map(a => String(a).toUpperCase()).forEach(a => { const k = g.kontakte.find(x => aliasListe(x.aliase).includes(a)); if(k && !aus.includes(k)) aus.push(k); });
-    return aus;
-  }
-  const w = String(auswahl || 'alle').toLowerCase();
-  if(w === 'zahlen') return mit(istZahl);
-  if(w === 'buchstaben') return mit(istBuchstabe);
-  return mit(() => true);
+// Haken-Arten („Verwendungen“). Kommen aus inhalt.json → "verwendungen"; ohne Angabe diese drei.
+//  feld: welches Feld gebraucht wird (nummer = .2, adresse = .3)
+//  wie:  neue Verwendung übernimmt zunächst die Haken einer bestehenden (z. B. "wie":"anruf"), bis sie in der Einrichtung gespeichert wird
+const STANDARD_VERWENDUNGEN = [
+  { id:'anruf', feld:'nummer',  text:'Anruf, Nachricht, Video' },
+  { id:'hilfe', feld:'nummer',  text:'Hilfe holen' },
+  { id:'maps',  feld:'adresse', text:'Google Maps' }
+];
+function verwendungen(){ return (inhalt && Array.isArray(inhalt.verwendungen) && inhalt.verwendungen.length) ? inhalt.verwendungen : STANDARD_VERWENDUNGEN; }
+function hatHaken(x, id, tiefe){
+  if(x.haken && typeof x.haken[id] === 'boolean') return x.haken[id];
+  const v = verwendungen().find(v => v.id === id);
+  if(v && v.wie && (tiefe || 0) < 5) return hatHaken(x, v.wie, (tiefe || 0) + 1);
+  return false;
 }
-function kontaktVon(g, alias){ return g.kontakte.find(x => aliasListe(x.aliase).includes(String(alias).toUpperCase())); }
-const BRAUCHT = { whatsapp:'nummer', anruf:'nummer', sms:'nummer', facetime:'nummer', karte:'adresse' };
+function feldVon(id){ const v = verwendungen().find(v => v.id === id); return v ? v.feld : (id === 'maps' ? 'adresse' : 'nummer'); }
+function waehle(g, id){ const f = feldVon(id); return g.kontakte.filter(x => x[f] && hatHaken(x, id)); }
 
 // Platzhalter-Kacheln aus inhalt.json in echte Kacheln verwandeln:
-//  {"typ":"kontakte","aktion":"whatsapp|anruf|facetime|sms|karte","auswahl":"zahlen"} → eine Kachel je passendem Kontakt
-//    (Kontakte ohne Nummer bzw. ohne Adresse werden dort ausgelassen)
-//  {"typ":"facetime","alias":"H", …}  → einzelne Kachel für den Kontakt mit diesem Alias ({name} im Text wird ersetzt)
+//  {"typ":"kontakte","aktion":"whatsapp|anruf|facetime|sms|karte","verwendung":"anruf"} → eine Kachel je Eintrag mit diesem Haken
+//    (ohne "verwendung": Karte → maps, sonst anruf)
+//  {"typ":"facetime","verwendung":"hilfe", …} → einzelne Kachel für den ersten Eintrag mit diesem Haken ({name} wird ersetzt)
 function erweitere(kacheln){
   const g = ladeGeraet(), aus = [];
   (kacheln || []).forEach(k => {
     if(k.typ === 'kontakte'){
-      const aktion = k.aktion || 'whatsapp', feld = BRAUCHT[aktion] || 'nummer';
-      const liste = waehle(g, k.auswahl || (aktion === 'karte' ? 'buchstaben' : 'zahlen')).filter(x => x[feld]);
+      const aktion = k.aktion || 'whatsapp';
+      const id = k.verwendung || (aktion === 'karte' ? 'maps' : 'anruf');
+      const liste = waehle(g, id);
       if(!liste.length){ aus.push({ symbol:'👤', text: aktion === 'karte' ? 'Noch keine Orte' : 'Noch keine Kontakte', unter:'werden in der Einrichtung eingetragen', typ:'leer', _fehlt:true }); return; }
       liste.forEach((x, i) => {
-        const n = { symbol:x.symbol, text:x.name, unter:k.unter || '', typ:aktion, person:x.name, nummer:x.nummer, nachricht:k.nachricht, audio:k.audio,
-                    hervorheben: k.hervorhebenErste && i === 0 };
+        const n = { symbol: x.name === 'Zuhause' ? '🏠' : '🙂', foto:x.foto, text:x.name, unter:k.unter || '', typ:aktion, person:x.name,
+                    nummer:x.nummer, nachricht:k.nachricht, audio:k.audio, hervorheben: k.hervorhebenErste && i === 0 };
         if(aktion === 'karte'){ n.text = x.name === 'Zuhause' ? 'Weg nach Hause' : 'Weg zu: ' + x.name; n.ziel = x.adresse; n.route = k.route || x.route; n.unter = n.route; }
         aus.push(n);
       });
     }else{
       const n = Object.assign({}, k);
-      if(n.alias !== undefined){
-        const x = kontaktVon(g, n.alias);
+      if(n.verwendung){
+        const x = waehle(g, n.verwendung)[0];
         const name = x ? x.name : '…';
         ['text','unter','ansage'].forEach(f => { if(n[f]) n[f] = n[f].split('{name}').join(name); });
-        if(x){ n.person = x.name; n.nummer = x.nummer; if(n.typ === 'karte') n.ziel = x.adresse; if(!n.symbol) n.symbol = x.symbol; }
-        n._fehlt = !x || !x[BRAUCHT[n.typ] || 'nummer'];
+        if(x){ n.person = x.name; n.nummer = x.nummer; if(n.typ === 'karte') n.ziel = x.adresse; }
+        n._fehlt = !x;
       }
       aus.push(n);
     }
@@ -304,7 +315,7 @@ function zeigeSeite(name){
     const fehlt = k._fehlt;
     const unter = fehlt ? 'noch nicht eingerichtet' : (k.unter || '');
     html += '<button class="kachel' + (k.hervorheben ? ' hell' : '') + (fehlt ? ' fehlt' : '') + '" data-i="' + i + '">'
-         +  '<span class="sym" aria-hidden="true">' + esc(k.symbol || '▶') + '</span>'
+         +  (k.foto ? '<img class="foto" alt="" src="' + k.foto + '">' : '<span class="sym" aria-hidden="true">' + esc(k.symbol || '▶') + '</span>')
          +  '<span class="txt"><span class="t">' + esc(k.text) + '</span>'
          +  (unter ? '<span class="u">' + esc(unter) + '</span>' : '') + '</span></button>';
   });
@@ -342,6 +353,11 @@ function nurZiffern(n){
 }
 const MODUS = { 'auto':'driving', 'zu fuß':'walking', 'fuß':'walking', 'bus':'transit', 'bahn':'transit', 'öffentlich':'transit', 'rad':'bicycling', 'fahrrad':'bicycling' };
 
+// Kurzbefehl mit Text-Eingabe starten (z. B. Kurzbefehl „MeinStart Anruf“: Aktion „Anrufen“ mit „Kurzbefehleingabe“)
+function ueberKurzbefehl(name, text){
+  window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(name) + '&input=text&text=' + encodeURIComponent(text);
+}
+
 /* ---------- Kachel ausführen ---------- */
 let sperre = false;   // verhindert Doppeltippen
 function tippe(k, el){
@@ -363,7 +379,7 @@ function tippe(k, el){
         oeffne('whatsapp://send?phone=' + z + t, 'https://wa.me/' + z + (k.nachricht ? '?text=' + encodeURIComponent(k.nachricht) : ''));
       }else{
         meldung('WhatsApp wird geöffnet …');
-        oeffne('whatsapp://', null);
+        oeffne(k.url || 'whatsapp://app', null);
       }
       break;
     }
@@ -371,6 +387,7 @@ function tippe(k, el){
     case 'anruf': case 'sms': {
       const nr = k.nummer;
       if(!nr){ meldung('Diese Person ist noch nicht eingerichtet.'); return; }
+      if(k.typ === 'anruf' && inhalt.anrufKurzbefehl){ ueberKurzbefehl(inhalt.anrufKurzbefehl, '+' + nurZiffern(nr)); break; }
       window.location.href = (k.typ === 'anruf' ? 'tel:' : 'sms:') + String(nr).replace(/[^\d+]/g, '');
       break;
     }
@@ -397,6 +414,7 @@ function tippe(k, el){
       if(!nr){ meldung('Diese Person ist noch nicht eingerichtet.'); return; }
       const ziel = String(nr).includes('@') ? nr : '+' + nurZiffern(nr);
       meldung(k.ansage || ('Gleich klingelt es bei ' + (k.person || '…') + '.'), 4000);
+      if(inhalt.facetimeKurzbefehl && !k.audio){ setTimeout(() => ueberKurzbefehl(inhalt.facetimeKurzbefehl, ziel), 1200); break; }
       setTimeout(() => { window.location.href = (k.audio ? 'facetime-audio://' : 'facetime://') + ziel; }, 1200);
       break;
     }
@@ -429,78 +447,59 @@ document.getElementById('seite').addEventListener('click', e => {
 });
 
 /* ---------- Einrichtung (versteckt: Uhr 3 Sekunden halten, oder Adresse mit #einrichtung) ---------- */
-const SYMBOLE = ['🙂','👩','👨','👵','👴','👧','👦','🧑','👩‍🦳','👨‍🦳','🧔','👶','🏠','🩺','🏥','💊','🛒','⛪','🏛️','☕','🍽️','🌳','🚉','🚌','⭐'];
 const WEGE = ['zu Fuß','Auto','Bus','Rad'];
-// Kontaktauswahl des Browsers (Contact Picker). Auf dem iPhone derzeit nur, wenn in Safari als Funktion freigeschaltet –
-// sonst hilft das iOS-Angebot „Kontakt automatisch ausfüllen“ über der Tastatur (autocomplete-Felder).
-const KONTAKTE = ('contacts' in navigator) && ('ContactsManager' in window);
-async function ausKontakten(zeile){
-  try{
-    const [c] = await navigator.contacts.select(['name','tel','address'], { multiple:false }); if(!c) return;
-    const name = zeile.querySelector('.name'); if(!name.value && c.name && c.name[0]) name.value = c.name[0];
-    if(c.tel && c.tel[0]) zeile.querySelector('.nummer').value = c.tel[0];
-    const a = c.address && c.address[0];
-    if(a) zeile.querySelector('.adresse').value = [(a.addressLine || []).join(' '), [a.postalCode, a.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    meldung('Übernommen – bitte „Speichern“ tippen.');
-  }catch(e){ meldung('Kontakte nicht verfügbar.'); }
-}
+const BUCHST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function buchstabe(i){ return i < 26 ? BUCHST[i] : BUCHST[Math.floor(i / 26) - 1] + BUCHST[i % 26]; }
 function auswahl(liste, wert, cls){
   if(!liste.includes(wert)) liste = [wert, ...liste];
   return '<select class="' + cls + '">' + liste.map(x => '<option' + (x === wert ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
 }
-// Wo erscheint ein Kontakt laut inhalt.json?
+// Wo erscheint ein Eintrag laut inhalt.json?
 function verwendung(x){
   const orte = [], g = { kontakte:[x] };
   Object.entries(inhalt.seiten || {}).forEach(([sn, s]) => (s.kacheln || []).forEach(k => {
     const seite = s.titel || sn;
-    if(k.typ === 'kontakte'){ if(waehle(g, k.auswahl || (k.aktion === 'karte' ? 'buchstaben' : 'zahlen')).length) orte.push(seite + (x[BRAUCHT[k.aktion] || 'nummer'] ? '' : ' (fehlt ' + (BRAUCHT[k.aktion] === 'adresse' ? 'Adresse' : 'Nummer') + ')')); }
-    else if(k.alias !== undefined && aliasListe(x.aliase).includes(String(k.alias).toUpperCase())) orte.push(seite + ': ' + (k.text || '').replace('{name}', x.name));
+    if(k.typ === 'kontakte'){ if(waehle(g, k.verwendung || (k.aktion === 'karte' ? 'maps' : 'anruf')).length) orte.push(seite); }
+    else if(k.verwendung && waehle(g, k.verwendung).length) orte.push((k.text || '').replace('{name}', x.name));
   }));
   return [...new Set(orte)];
 }
-function kontaktZeile(x){
-  const fest = x.name === 'Zuhause';
+function hakenHtml(x, feld){
+  return '<div class="haken">' + verwendungen().filter(v => v.feld === feld).map(v =>
+    '<label><input type="checkbox" data-id="' + esc(v.id) + '"' + (hatHaken(x, v.id) ? ' checked' : '') + '> ' + esc(v.text || v.id) + '</label>').join('') + '</div>';
+}
+function kontaktZeile(x, i){
+  const fest = x.name === 'Zuhause' && i === 0, b = buchstabe(i);
   const wo = x.name ? verwendung(x) : [];
-  return '<div class="zeile"><div class="reihe">'
-    + '<div style="flex:0 0 5.5em"><label>Alias</label><input class="aliase" value="' + esc(x.aliase) + '"' + (fest ? ' readonly' : '') + ' placeholder="1 A" autocapitalize="characters"></div>'
-    + '<div style="flex:0 0 auto"><label>Bild</label>' + auswahl(SYMBOLE, x.symbol || '🙂', 'sym') + '</div>'
-    + (fest ? '' : '<div style="flex:0 0 auto;margin-left:auto"><button class="weg" title="entfernen">✕</button></div>') + '</div>'
-    + '<label>Name</label><input class="name" autocomplete="name" value="' + esc(x.name) + '"' + (fest ? ' readonly' : '') + ' placeholder="z. B. Tochter Anna">'
-    + '<label>Handynummer</label><input class="nummer" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(x.nummer) + '" placeholder="+49 170 …">'
-    + '<label>Adresse</label><input class="adresse" autocomplete="street-address" value="' + esc(x.adresse) + '" placeholder="Straße Nr, PLZ Ort">'
-    + '<div class="reihe"><div style="flex:0 0 auto"><label>Weg</label>' + auswahl(WEGE, x.route || 'zu Fuß', 'route') + '</div></div>'
-    + (KONTAKTE ? '<button class="kontakt">📇 Aus Kontakten übernehmen</button>' : '')
+  return '<div class="zeile" data-foto="' + esc(x.foto || '') + '">'
+    + '<div class="kopf"><span class="buchst">' + b + '</span>'
+    +   '<label class="fotowahl" title="Foto wählen">' + (x.foto ? '<img alt="" src="' + x.foto + '">' : (fest ? '🏠' : '📷'))
+    +   '<input type="file" accept="image/*" class="fotodatei" hidden></label>'
+    +   '<div style="flex:1"><span class="nr">' + b + '.1</span> <b>Name</b><input class="name" autocomplete="name" value="' + esc(x.name) + '"' + (fest ? ' readonly' : '') + ' placeholder="z. B. Tochter Anna"></div>'
+    +   (fest ? '' : '<button class="weg" title="entfernen">✕</button>') + '</div>'
+    + (x.foto ? '<button class="fotoweg klein" style="font-size:14px;padding:6px 10px">Foto entfernen</button>' : '')
+    + '<label><span class="nr">' + b + '.2</span> Telefonnummer</label><input class="nummer" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(x.nummer) + '" placeholder="+49 170 …">'
+    + hakenHtml(x, 'nummer')
+    + '<label><span class="nr">' + b + '.3</span> Adresse</label><input class="adresse" autocomplete="street-address" value="' + esc(x.adresse) + '" placeholder="Straße Nr, PLZ Ort">'
+    + '<div class="reihe" style="align-items:center"><div style="flex:0 0 auto">' + hakenHtml(x, 'adresse') + '</div>'
+    +   '<div style="flex:0 0 auto">Weg: ' + auswahl(WEGE, x.route || 'zu Fuß', 'route') + '</div></div>'
     + '<p class="klein" style="margin:8px 0 0">' + (wo.length ? 'Erscheint bei: ' + esc(wo.join(' · ')) : 'Erscheint derzeit nirgends.') + '</p></div>';
 }
 function leseEinrichtung(){
   const g = { kontakte:[], begruessung: document.getElementById('ein-begruessung').value.trim() };
   document.querySelectorAll('#ein-kontakte .zeile').forEach(z => {
     const name = z.querySelector('.name').value.trim(); if(!name) return;
-    g.kontakte.push({ aliase: z.querySelector('.aliase').value, name, symbol: z.querySelector('.sym').value,
-      nummer: z.querySelector('.nummer').value.trim(), adresse: z.querySelector('.adresse').value.trim(), route: z.querySelector('.route').value });
+    const haken = {}; z.querySelectorAll('.haken input[data-id]').forEach(c => haken[c.dataset.id] = c.checked);
+    g.kontakte.push({ name, nummer: z.querySelector('.nummer').value.trim(), adresse: z.querySelector('.adresse').value.trim(),
+      foto: z.dataset.foto || '', route: z.querySelector('.route').value, haken });
   });
   return g;
-}
-function doppelteAliase(g){
-  const gesehen = {}, doppelt = new Set();
-  g.kontakte.forEach(k => aliasListe(k.aliase).forEach(a => { if(gesehen[a]) doppelt.add(a); gesehen[a] = 1; }));
-  return [...doppelt];
-}
-function naechsterBuchstabe(){
-  const belegt = new Set();
-  document.querySelectorAll('#ein-kontakte .aliase').forEach(i => aliasListe(i.value).forEach(a => belegt.add(a)));
-  for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXY') if(!belegt.has(c)) return c;
-  return '';
-}
-function naechsteZahl(){
-  let max = 0;
-  document.querySelectorAll('#ein-kontakte .aliase').forEach(i => aliasListe(i.value).filter(istZahl).forEach(a => max = Math.max(max, +a)));
-  return String(max + 1);
 }
 function zeigeEinrichtung(g){
   document.getElementById('ein-kontakte').innerHTML = g.kontakte.map(kontaktZeile).join('');
   document.getElementById('ein-text').value = JSON.stringify(g, null, 1);
 }
+function neuZeichnen(){ zeigeEinrichtung(normalisiere(leseEinrichtung())); }   // Buchstaben/Fotos nach Änderung neu darstellen (noch nicht gespeichert)
 function oeffneEinrichtung(){
   zeigeEinrichtung(ladeGeraet());
   document.getElementById('ein-begruessung').value = begruessung();
@@ -515,26 +514,111 @@ function schliesseEinrichtung(){
   if(location.hash) history.replaceState(null, '', location.pathname);
   zeigeSeite(seitenName);
 }
-document.getElementById('ein-zurueck').onclick = schliesseEinrichtung;
-function neuerKontakt(x){
-  document.getElementById('ein-kontakte').insertAdjacentHTML('beforeend', kontaktZeile(x));
-  const z = document.querySelectorAll('#ein-kontakte .zeile'); z[z.length - 1].querySelector('.name').focus();
+function fuegeHinzu(liste){
+  const g = normalisiere(leseEinrichtung());
+  liste.forEach(x => g.kontakte.push(x));
+  zeigeEinrichtung(g);
+  const z = document.querySelectorAll('#ein-kontakte .zeile'); const letzte = z[z.length - 1];
+  letzte.scrollIntoView({ block:'center' });
+  return letzte;
 }
-document.getElementById('ein-kontakt-neu').onclick = () => neuerKontakt({ aliase:naechsteZahl(), name:'', nummer:'', adresse:'', symbol:'🙂', route:'zu Fuß' });
-document.getElementById('ein-ort-neu').onclick = () => neuerKontakt({ aliase:naechsterBuchstabe(), name:'', nummer:'', adresse:'', symbol:'📍', route:'zu Fuß' });
-document.getElementById('einrichtung').addEventListener('click', e => {
-  const k = e.target.closest('button.kontakt'); if(k){ ausKontakten(k.closest('.zeile')); return; }
+
+/* Foto verkleinern: quadratisch zuschneiden, 200 × 200, JPEG */
+function verkleinere(quelle){
+  return new Promise((ok, fehler) => {
+    const img = new Image();
+    img.onload = () => {
+      const n = 200, c = document.createElement('canvas'); c.width = c.height = n;
+      const m = Math.min(img.naturalWidth, img.naturalHeight);
+      c.getContext('2d').drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, n, n);
+      ok(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = fehler;
+    img.src = quelle;
+  });
+}
+function dateiAlsURL(f){ return new Promise((ok, fehler) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fehler; r.readAsDataURL(f); }); }
+function dateiAlsText(f){ return new Promise((ok, fehler) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fehler; r.readAsText(f); }); }
+
+/* Kontaktkarte (vCard 3/4) lesen – auch mehrere in einer Datei */
+async function leseVcf(text){
+  const zeilen = text.replace(/\r\n|\r/g, '\n').replace(/\n[ \t]/g, '').split('\n');   // Fortsetzungszeilen zusammenfügen
+  const karten = []; let akt = null;
+  const ent = v => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  for(const z of zeilen){
+    const i = z.indexOf(':'); if(i < 0) continue;
+    const kopf = z.slice(0, i), wert = z.slice(i + 1);
+    const teile = kopf.split(';'), feld = teile[0].replace(/^item\d+\./i, '').toUpperCase(), par = teile.slice(1).join(';').toUpperCase();
+    if(feld === 'BEGIN' && /VCARD/i.test(wert)){ akt = { tel:[], adr:[] }; continue; }
+    if(!akt) continue;
+    if(feld === 'END'){ karten.push(akt); akt = null; continue; }
+    if(feld === 'FN') akt.fn = ent(wert);
+    else if(feld === 'N'){ const n = wert.split(';').map(ent); akt.n = [n[1], n[0]].filter(Boolean).join(' '); }
+    else if(feld === 'TEL') akt.tel.push({ nr: ent(wert.replace(/^tel:/i, '')), handy: /CELL|IPHONE|MOBILE/.test(par) });
+    else if(feld === 'ADR'){ const a = wert.split(';').map(ent); akt.adr.push([a[2], [a[5], a[3]].filter(Boolean).join(' ')].filter(Boolean).join(', ')); }
+    else if(feld === 'PHOTO'){
+      if(/^data:image/i.test(wert)) akt.foto = wert;
+      else if(/ENCODING=B|BASE64/.test(par)){ const typ = (par.match(/TYPE=(JPEG|JPG|PNG|GIF)/) || [, 'JPEG'])[1].toLowerCase().replace('jpg', 'jpeg'); akt.foto = 'data:image/' + typ + ';base64,' + wert.replace(/\s/g, ''); }
+    }
+  }
+  const aus = [];
+  for(const k of karten){
+    const tel = (k.tel.find(t => t.handy) || k.tel[0] || {}).nr || '';
+    let foto = ''; if(k.foto){ try{ foto = await verkleinere(k.foto); }catch(e){} }
+    aus.push({ name: k.fn || k.n || 'Ohne Namen', nummer: tel, adresse: k.adr[0] || '', foto, route:'zu Fuß', haken:{ anruf: !!tel } });
+  }
+  return aus;
+}
+
+document.getElementById('ein-zurueck').onclick = schliesseEinrichtung;
+document.getElementById('ein-kontakt-neu').onclick = () => { fuegeHinzu([{ name:'', nummer:'', adresse:'', foto:'', route:'zu Fuß', haken:{ anruf:true } }]).querySelector('.name').focus(); };
+document.getElementById('ein-vcf-knopf').onclick = () => document.getElementById('ein-vcf').click();
+document.getElementById('ein-vcf').onchange = async e => {
+  const neu = [];
+  for(const f of e.target.files){ try{ neu.push(...await leseVcf(await dateiAlsText(f))); }catch(err){} }
+  e.target.value = '';
+  if(!neu.length){ meldung('Keine Kontaktkarte erkannt.'); return; }
+  fuegeHinzu(neu);
+  meldung(neu.length + ' übernommen – Haken prüfen, dann „Speichern“.', 4000);
+};
+// Kontaktauswahl des Browsers (nur wo vorhanden; Safari auf dem iPhone standardmäßig nicht)
+if(('contacts' in navigator) && ('ContactsManager' in window)){
+  const pk = document.getElementById('ein-picker'); pk.style.display = '';
+  pk.onclick = async () => {
+    try{
+      const verfuegbar = await navigator.contacts.getProperties();
+      const props = ['name','tel','address','icon'].filter(p => verfuegbar.includes(p));
+      const liste = await navigator.contacts.select(props, { multiple:true });
+      const neu = [];
+      for(const c of liste){
+        const a = c.address && c.address[0];
+        let foto = ''; if(c.icon && c.icon[0]){ try{ foto = await verkleinere(await dateiAlsURL(c.icon[0])); }catch(e){} }
+        const tel = (c.tel && c.tel[0]) || '';
+        neu.push({ name:(c.name && c.name[0]) || 'Ohne Namen', nummer:tel,
+          adresse: a ? [(a.addressLine || []).join(' '), [a.postalCode, a.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') : '',
+          foto, route:'zu Fuß', haken:{ anruf: !!tel } });
+      }
+      if(neu.length){ fuegeHinzu(neu); meldung(neu.length + ' übernommen – Haken prüfen, dann „Speichern“.', 4000); }
+    }catch(e){ meldung('Adressbuch nicht verfügbar.'); }
+  };
+}
+const einr = document.getElementById('einrichtung');
+einr.addEventListener('change', async e => {
+  if(!e.target.classList.contains('fotodatei')) return;
+  const f = e.target.files[0]; if(!f) return;
+  try{ e.target.closest('.zeile').dataset.foto = await verkleinere(await dateiAlsURL(f)); neuZeichnen(); meldung('Foto gewählt – „Speichern“ nicht vergessen.'); }
+  catch(err){ meldung('Foto konnte nicht gelesen werden.'); }
+});
+einr.addEventListener('click', e => {
+  const fw = e.target.closest('button.fotoweg'); if(fw){ fw.closest('.zeile').dataset.foto = ''; neuZeichnen(); return; }
   const b = e.target.closest('button.weg'); if(!b) return;
   const z = b.closest('.zeile'); const n = z.querySelector('.name').value.trim();
-  if(!n || confirm('„' + n + '“ entfernen? (Wird erst mit „Speichern“ übernommen.)')) z.remove();
+  if(!n || confirm('„' + n + '“ entfernen? (Wird erst mit „Speichern“ übernommen.)')){ z.remove(); neuZeichnen(); }
 });
 document.getElementById('ein-speichern').onclick = () => {
-  const g = leseEinrichtung();
-  const d = doppelteAliase(normalisiere(g));
-  if(d.length){ meldung('Alias doppelt vergeben: ' + d.join(', ') + ' – bitte ändern.', 4000); return; }
-  const ok = speichereGeraet(g);
+  const ok = speichereGeraet(leseEinrichtung());
   zeigeEinrichtung(ladeGeraet());
-  meldung(ok ? 'Gespeichert.' : 'Speichern nicht möglich!');
+  meldung(ok ? 'Gespeichert.' : 'Speichern nicht möglich (Speicher voll?)');
 };
 document.getElementById('ein-kopieren').onclick = async () => {
   const t = document.getElementById('ein-text');
