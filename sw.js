@@ -1,7 +1,7 @@
 // Mein Start – Service Worker
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const CACHE = 'mst-cache-' + VERSION;
-const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'qrcode.js', 'jsQR.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c =>

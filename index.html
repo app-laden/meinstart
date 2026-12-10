@@ -59,6 +59,15 @@
     min-height:calc(84px * var(--s));margin:0 0 18px;background:var(--blau);color:#fff;border:3px solid #000;
     border-radius:22px;font:inherit;font-size:calc(30px * var(--s));font-weight:800;cursor:pointer}
   #fuss{text-align:center;color:var(--grau);font-size:calc(17px * var(--s));font-weight:600;margin:44px 0 8px}
+  #betreuer-leiste{display:none;background:var(--blau);color:#fff;border:3px solid #000;border-radius:18px;padding:12px 14px;margin:6px 0 14px;
+    font-size:18px;line-height:1.35}
+  #betreuer-leiste b{font-size:20px}
+  #betreuer-leiste button{margin-top:10px;width:100%;font:inherit;font-size:20px;font-weight:800;padding:12px;border:3px solid #000;border-radius:14px;background:var(--gelb);color:#000}
+  #ein-kopplung .qr{background:#fff;border:2px solid #000;border-radius:12px;padding:10px;text-align:center;margin:10px 0}
+  #ein-kopplung .qr svg{width:100%;max-width:300px;height:auto}
+  #ein-kopplung .code{font-family:ui-monospace,Menlo,monospace;font-size:17px;word-break:break-all;background:#fff;border:2px dashed #000;border-radius:10px;padding:10px;margin:6px 0}
+  #ein-kopplung video{width:100%;max-width:360px;border:3px solid #000;border-radius:12px;background:#000;display:block;margin:10px 0}
+  #ein-kopplung .status{background:#fff;border:2px solid #000;border-radius:12px;padding:10px 12px;margin:8px 0}
   #meldung{position:fixed;left:0;right:0;bottom:0;padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);
     background:#000;color:#fff;font-size:calc(26px * var(--s));font-weight:700;text-align:center;
     transform:translateY(110%);transition:transform .2s;z-index:10}
@@ -98,6 +107,7 @@
     <div id="uhr">–:–</div>
     <div id="datum"></div>
   </div>
+  <div id="betreuer-leiste"></div>
   <div id="hinweis"></div>
   <div id="seite"></div>
   <div id="fuss">© Copyright by app-laden.github.io, Version <span id="fuss-version"></span></div>
@@ -124,6 +134,9 @@
   <input type="file" id="ein-vcf" accept=".vcf,text/vcard,text/x-vcard" multiple hidden>
   <button id="ein-picker" style="display:none">📇 Aus Adressbuch wählen</button>  <div style="margin-top:22px"><button class="haupt" id="ein-speichern">Speichern</button></div>
 
+  <h2>Kopplung mit Betreuer-Handy</h2>
+  <div id="ein-kopplung"></div>
+
   <h2>Sichern / Übertragen</h2>
   <p class="klein">Text kopieren und z. B. per Nachricht an sich selbst schicken. Zum Wiederherstellen einfügen und „Übernehmen“ tippen.</p>
   <textarea id="ein-text"></textarea>
@@ -149,7 +162,7 @@
   <h2>Über diese App</h2>
   <p>Private, kostenlose App ohne Werbung. Kontakt und Rückmeldungen: github.com/app-laden</p>
   <h2>Datenschutz</h2>
-  <p>Namen, Telefonnummern und Adressen aus der Einrichtung bleiben auf diesem Gerät. Die Seite wird bei GitHub gehostet, das beim Aufruf technische Daten (z. B. IP-Adresse) verarbeitet. Beim Antippen einer Kachel werden WhatsApp, Telefon oder Google Maps geöffnet; dort gelten deren Bedingungen.</p>
+  <p>Namen, Telefonnummern, Adressen und Fotos aus der Einrichtung bleiben auf diesem Gerät. Nur wenn ein Betreuer-Handy gekoppelt ist, werden sie zusätzlich <b>verschlüsselt</b> (AES-256) über einen Briefkasten bei Cloudflare ausgetauscht; der Schlüssel liegt nur auf den gekoppelten Handys, Cloudflare kann den Inhalt nicht lesen (sieht aber Zeitpunkte und IP-Adressen). Die Seite wird bei GitHub gehostet, das beim Aufruf technische Daten (z. B. IP-Adresse) verarbeitet. Beim Antippen einer Kachel werden WhatsApp, Telefon oder Google Maps geöffnet; dort gelten deren Bedingungen.</p>
   <h2>Haftungsausschluss</h2>
   <p>Die App wird ohne Gewähr bereitgestellt. Für Notrufe immer direkt die Telefon-App bzw. 112 verwenden.</p>
   <p class="klein">Version <span id="ein-version"></span></p>
@@ -158,7 +171,7 @@
 <div id="meldung"></div>
 
 <script>
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const PRE = 'mst-';                       // Präfix für alle Speicherschlüssel (gemeinsamer Speicher unter app-laden.github.io)
 const SPEICHER = PRE + 'geraet';          // { personen:{Name:Nummer}, orte:{Name:Adresse} }
 
@@ -203,12 +216,15 @@ function normalisiere(d){
   if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
   return g;
 }
+// Auf einem Betreuer-Handy wird die Kopie der Einstellungen des Senioren-Handys bearbeitet (mst-fern),
+// nie die eigenen.
+function speicherSchluessel(){ const kp = kopplung(); return (kp && kp.rolle === 'betreuer') ? PRE + 'fern' : SPEICHER; }
 function ladeGeraet(){
-  try{ return normalisiere(JSON.parse(localStorage.getItem(SPEICHER) || '{}')); }
+  try{ return normalisiere(JSON.parse(localStorage.getItem(speicherSchluessel()) || '{}')); }
   catch(e){ return normalisiere({}); }
 }
 function speichereGeraet(d){
-  try{ localStorage.setItem(SPEICHER, JSON.stringify(normalisiere(d))); return true; } catch(e){ return false; }
+  try{ localStorage.setItem(speicherSchluessel(), JSON.stringify(normalisiere(d))); return true; } catch(e){ return false; }
 }
 
 /* ---------- Inhalt laden (immer frisch, sonst gespeicherte Fassung) ---------- */
@@ -301,6 +317,7 @@ function zeigeSeite(name){
   if(!seiten[name]) name = 'start';
   seitenName = name;
   const s = seiten[name];
+  zeigeBetreuerLeiste();
   document.documentElement.style.setProperty('--s', Number(inhalt.schrift) || 1);
   const hw = document.getElementById('hinweis');
   const gruss = begruessung();
@@ -364,6 +381,7 @@ function tippe(k, el){
   if(sperre) return;
   sperre = true; setTimeout(() => sperre = false, 1500);
   if(el){ el.classList.add('gedrueckt'); setTimeout(() => el.classList.remove('gedrueckt'), 250); }
+  if(istBetreuer() && k.typ !== 'seite'){ meldung('Vorschau – auf diesem Handy wird nichts gestartet.'); return; }
 
   switch(k.typ){
     case 'seite':
@@ -496,19 +514,21 @@ function leseEinrichtung(){
   return g;
 }
 function zeigeEinrichtung(g){
+  document.getElementById('ein-begruessung').value = (typeof g.begruessung === 'string') ? g.begruessung : (inhalt.hinweis || '');
   document.getElementById('ein-kontakte').innerHTML = g.kontakte.map(kontaktZeile).join('');
   document.getElementById('ein-text').value = JSON.stringify(g, null, 1);
 }
 function neuZeichnen(){ zeigeEinrichtung(normalisiere(leseEinrichtung())); }   // Buchstaben/Fotos nach Änderung neu darstellen (noch nicht gespeichert)
 function oeffneEinrichtung(){
   zeigeEinrichtung(ladeGeraet());
-  document.getElementById('ein-begruessung').value = begruessung();
+  zeigeKopplung();
   document.getElementById('ein-version').textContent = VERSION;
   document.getElementById('haupt').style.display = 'none';
   document.getElementById('einrichtung').style.display = 'block';
   window.scrollTo(0, 0);
 }
 function schliesseEinrichtung(){
+  stoppeScanner();
   document.getElementById('einrichtung').style.display = 'none';
   document.getElementById('haupt').style.display = 'block';
   if(location.hash) history.replaceState(null, '', location.pathname);
@@ -615,10 +635,17 @@ einr.addEventListener('click', e => {
   const z = b.closest('.zeile'); const n = z.querySelector('.name').value.trim();
   if(!n || confirm('„' + n + '“ entfernen? (Wird erst mit „Speichern“ übernommen.)')){ z.remove(); neuZeichnen(); }
 });
-document.getElementById('ein-speichern').onclick = () => {
+document.getElementById('ein-speichern').onclick = async () => {
   const ok = speichereGeraet(leseEinrichtung());
   zeigeEinrichtung(ladeGeraet());
-  meldung(ok ? 'Gespeichert.' : 'Speichern nicht möglich (Speicher voll?)');
+  if(!ok){ meldung('Speichern nicht möglich (Speicher voll?)'); return; }
+  const kp = kopplung();
+  if(!kp){ meldung('Gespeichert.'); return; }
+  kp.offen = true; setzeKopplung(kp);
+  const gesendet = await sendeEigenenStand();
+  if(kp.rolle === 'betreuer') meldung(gesendet ? 'Gespeichert und an ' + (kp.name || 'das Senioren-Handy') + ' gesendet.' : 'Gespeichert – Senden klappt gerade nicht, wird später wiederholt.', 4000);
+  else meldung('Gespeichert.');
+  zeigeKopplung();
 };
 document.getElementById('ein-kopieren').onclick = async () => {
   const t = document.getElementById('ein-text');
@@ -628,6 +655,7 @@ document.getElementById('ein-kopieren').onclick = async () => {
 document.getElementById('ein-uebernehmen').onclick = () => {
   try{
     speichereGeraet(JSON.parse(document.getElementById('ein-text').value));
+    const kp = kopplung(); if(kp){ kp.offen = true; setzeKopplung(kp); sendeEigenenStand(); }
     oeffneEinrichtung(); meldung('Übernommen.');
   }catch(e){ meldung('Text ist nicht lesbar.'); }
 };
@@ -641,6 +669,260 @@ document.getElementById('ein-uebernehmen').onclick = () => {
   kopf.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
+/* =====================================================================
+   Kopplung mit Betreuer-Handy – verschlüsselter Briefkasten
+   - Gemeinsamer 256-Bit-Schlüssel, nur per QR-Code/Code von Handy zu Handy (nie über das Internet).
+   - Daraus per HKDF: Briefkasten-Kennung (64 Hex) und AES-256-GCM-Schlüssel.
+   - Fächer: "senior" (Stand des Senioren-Handys), "betreuer" (Änderungen der Betreuung).
+   - Der Briefkasten (Cloudflare Worker, Adresse in inhalt.json → "briefkasten") sieht nur verschlüsselten Text.
+   ===================================================================== */
+const KOPPLUNG = PRE + 'kopplung';     // { k, rolle:'senior'|'betreuer', name, seit, geholt, gesendet, offen }
+function kopplung(){ try{ return JSON.parse(localStorage.getItem(KOPPLUNG) || 'null'); }catch(e){ return null; } }
+function setzeKopplung(kp){ try{ kp ? localStorage.setItem(KOPPLUNG, JSON.stringify(kp)) : localStorage.removeItem(KOPPLUNG); }catch(e){} }
+function istBetreuer(){ const kp = kopplung(); return !!(kp && kp.rolle === 'betreuer'); }
+function briefkastenAdresse(){ return (inhalt && inhalt.briefkasten) ? String(inhalt.briefkasten).replace(/\/+$/, '') : ''; }
+
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';           // ohne I, O, 0, 1 (Verwechslungsgefahr)
+const enc = t => new TextEncoder().encode(t);
+function b64u(bytes){ let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function vonB64u(t){ t = t.replace(/-/g, '+').replace(/_/g, '/'); while(t.length % 4) t += '='; const s = atob(t); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+function hex(buf){ return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function zuCode(bytes){            // 32 Byte → 52 Zeichen
+  let bits = 0, wert = 0, aus = '';
+  for(const b of bytes){ wert = (wert << 8) | b; bits += 8; while(bits >= 5){ aus += ALPHA[(wert >>> (bits - 5)) & 31]; bits -= 5; } wert &= (1 << bits) - 1; }
+  if(bits) aus += ALPHA[(wert << (5 - bits)) & 31];
+  return aus;
+}
+function vonCode(code){
+  let bits = 0, wert = 0; const aus = [];
+  for(const c of code){ const i = ALPHA.indexOf(c); if(i < 0) return null; wert = (wert << 5) | i; bits += 5; if(bits >= 8){ aus.push((wert >>> (bits - 8)) & 255); bits -= 8; wert &= (1 << bits) - 1; } }
+  return new Uint8Array(aus.slice(0, 32));
+}
+async function pruefzeichen(bytes){ return zuCode(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).slice(0, 4); }
+async function codeAusSchluessel(bytes){ return zuCode(bytes) + await pruefzeichen(bytes); }   // 56 Zeichen
+async function schluesselAusCode(text){
+  const c = String(text || '').toUpperCase().replace(/^MST1[:\-]?/, '').replace(/[^A-Z0-9]/g, '');
+  if(c.length !== 56) return null;
+  const bytes = vonCode(c.slice(0, 52));
+  if(!bytes || bytes.length !== 32) return null;
+  return (await pruefzeichen(bytes)) === c.slice(52) ? bytes : null;
+}
+function gruppiert(code){ return code.match(/.{1,4}/g).join('-'); }
+
+let _schl = null;
+async function schluessel(){
+  const kp = kopplung(); if(!kp) return null;
+  if(_schl && _schl.k === kp.k) return _schl;
+  const basis = await crypto.subtle.importKey('raw', vonB64u(kp.k), 'HKDF', false, ['deriveBits', 'deriveKey']);
+  const salz = enc('meinstart-v1');
+  const kennung = hex(await crypto.subtle.deriveBits({ name:'HKDF', hash:'SHA-256', salt:salz, info:enc('kennung') }, basis, 256));
+  const aes = await crypto.subtle.deriveKey({ name:'HKDF', hash:'SHA-256', salt:salz, info:enc('inhalt') }, basis, { name:'AES-GCM', length:256 }, false, ['encrypt', 'decrypt']);
+  _schl = { k: kp.k, kennung, aes };
+  return _schl;
+}
+async function verschluesseln(fach, obj){
+  const { aes } = await schluessel();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv, additionalData: enc(fach) }, aes, enc(JSON.stringify(obj))));
+  const alles = new Uint8Array(12 + ct.length); alles.set(iv); alles.set(ct, 12);
+  return b64u(alles);
+}
+async function entschluesseln(fach, text){
+  const { aes } = await schluessel();
+  const b = vonB64u(text);
+  const klar = await crypto.subtle.decrypt({ name:'AES-GCM', iv: b.slice(0, 12), additionalData: enc(fach) }, aes, b.slice(12));
+  return JSON.parse(new TextDecoder().decode(klar));
+}
+async function ablegen(fach, einstellungen){
+  const adr = briefkastenAdresse(); if(!adr) throw new Error('kein Briefkasten');
+  const { kennung } = await schluessel();
+  const daten = await verschluesseln(fach, { v:1, zeit: Date.now(), einstellungen });
+  const r = await fetch(adr + '/v1/' + kennung + '/' + fach, { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ daten }), cache:'no-store' });
+  if(!r.ok) throw new Error('Briefkasten ' + r.status);
+  return (await r.json()).zeit;
+}
+async function abholen(fach, seit){
+  const adr = briefkastenAdresse(); if(!adr) return null;
+  const { kennung } = await schluessel();
+  const r = await fetch(adr + '/v1/' + kennung + '/' + fach + (seit ? '?seit=' + seit : ''), { cache:'no-store' });
+  if(r.status === 204) return null;
+  if(!r.ok) throw new Error('Briefkasten ' + r.status);
+  const e = await r.json();
+  const inh = await entschluesseln(fach, e.daten);          // wirft, wenn nicht mit unserem Schlüssel verschlüsselt
+  return { zeit: e.zeit, einstellungen: inh.einstellungen };
+}
+function eigeneEinstellungen(){ const g = ladeGeraet(); const e = { kontakte: g.kontakte }; if(typeof g.begruessung === 'string') e.begruessung = g.begruessung; return e; }
+async function sendeEigenenStand(){
+  const kp = kopplung(); if(!kp) return false;
+  try{
+    const zeit = await ablegen(kp.rolle === 'betreuer' ? 'betreuer' : 'senior', eigeneEinstellungen());
+    const neu = kopplung(); if(!neu || neu.k !== kp.k) return false;
+    neu.gesendet = zeit; neu.offen = false; setzeKopplung(neu);
+    return true;
+  }catch(e){ return false; }
+}
+let _abgleichLaeuft = false;
+async function abgleich(){
+  const kp = kopplung(); if(!kp || !briefkastenAdresse() || _abgleichLaeuft) return;
+  _abgleichLaeuft = true;
+  try{
+    if(kp.offen) await sendeEigenenStand();                  // noch nicht Gesendetes zuerst
+    const jetzt = kopplung(); if(!jetzt) return;
+    const fach = jetzt.rolle === 'betreuer' ? 'senior' : 'betreuer';
+    const neu = await abholen(fach, jetzt.geholt || 0);
+    if(neu && !kopplung().offen){
+      speichereGeraet(neu.einstellungen);
+      const kp2 = kopplung(); kp2.geholt = neu.zeit; setzeKopplung(kp2);
+      if(jetzt.rolle === 'senior'){
+        meldung('Neue Einstellungen übernommen.', 3000);
+        await sendeEigenenStand();                            // Betreuung sieht: ist angekommen
+      }
+      if(document.getElementById('einrichtung').style.display === 'block') zeigeEinrichtung(ladeGeraet());
+      else zeigeSeite(seitenName);
+    }
+  }catch(e){ /* offline oder Briefkasten nicht erreichbar – beim nächsten Öffnen wieder */ }
+  finally{ _abgleichLaeuft = false; zeigeBetreuerLeiste(); if(document.getElementById('einrichtung').style.display === 'block') zeigeKopplung(); }
+}
+function zeitText(t){ return t ? new Date(t).toLocaleString('de-DE', { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' }) + ' Uhr' : '–'; }
+
+function zeigeBetreuerLeiste(){
+  const el = document.getElementById('betreuer-leiste'); const kp = kopplung();
+  if(!kp || kp.rolle !== 'betreuer'){ el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = '<b>Betreuer-Handy für ' + esc(kp.name || 'Senioren-Handy') + '</b><br>'
+    + 'Unten siehst du seine Startseite als Vorschau.<br>'
+    + 'Stand von seinem Handy: ' + zeitText(kp.geholt) + (kp.offen ? '<br><b>Änderungen noch nicht gesendet.</b>' : '')
+    + '<button id="betreuer-bearbeiten">Einstellungen bearbeiten</button>';
+  document.getElementById('betreuer-bearbeiten').onclick = oeffneEinrichtung;
+}
+
+/* ----- Einrichtung: Abschnitt Kopplung ----- */
+function ladeSkript(src){
+  return new Promise((ok, fehler) => {
+    if(document.querySelector('script[data-src="' + src + '"]')) return ok();
+    const s = document.createElement('script'); s.src = src; s.dataset.src = src; s.onload = ok; s.onerror = fehler; document.head.appendChild(s);
+  });
+}
+let _codeSichtbar = false;
+async function zeigeKopplung(){
+  const box = document.getElementById('ein-kopplung'); const kp = kopplung();
+  if(!briefkastenAdresse()){ box.innerHTML = '<p class="klein">Der Briefkasten ist noch nicht eingerichtet (inhalt.json → „briefkasten“).</p>'; return; }
+  if(!kp){
+    box.innerHTML = '<p class="klein">Einmalig, beide Handys nebeneinander. Danach kann die Betreuung die Einstellungen dieses Handys von überall ändern – verschlüsselt, nur die gekoppelten Handys können sie lesen.</p>'
+      + '<button class="haupt" id="kp-senior">📱 Das ist das Senioren-Handy: Code zeigen</button>'
+      + '<p class="klein" style="margin-top:16px"><b>Auf dem Betreuer-Handy:</b></p>'
+      + '<label for="kp-name">Name des Seniors (wird nur hier angezeigt)</label><input id="kp-name" placeholder="z. B. Papa">'
+      + '<button id="kp-scannen">📷 Code scannen</button>'
+      + '<label for="kp-code" style="margin-top:12px">… oder Code eingeben / einfügen</label><input id="kp-code" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-…">'
+      + '<button id="kp-code-ok">Koppeln</button><div id="kp-scan"></div>';
+    document.getElementById('kp-senior').onclick = koppleAlsSenior;
+    document.getElementById('kp-scannen').onclick = starteScanner;
+    document.getElementById('kp-code-ok').onclick = () => koppleAlsBetreuer(document.getElementById('kp-code').value);
+    return;
+  }
+  if(kp.rolle === 'senior'){
+    box.innerHTML = '<div class="status"><b>Dieses Handy ist das Senioren-Handy.</b><br>Gekoppelt seit ' + zeitText(kp.seit)
+      + '<br>Zuletzt Einstellungen von der Betreuung: ' + zeitText(kp.geholt) + '<br>Zuletzt eigenen Stand gesendet: ' + zeitText(kp.gesendet)
+      + (kp.offen ? '<br><b>Noch nicht gesendet.</b>' : '') + '</div>'
+      + '<button id="kp-zeigen">' + (_codeSichtbar ? 'Code verbergen' : 'Code zeigen (weiteres Betreuer-Handy)') + '</button>'
+      + '<button id="kp-jetzt">Jetzt abgleichen</button><button id="kp-loesen">Kopplung lösen</button><div id="kp-codebox"></div>';
+    document.getElementById('kp-zeigen').onclick = () => { _codeSichtbar = !_codeSichtbar; zeigeKopplung(); };
+    if(_codeSichtbar) zeigeCode();
+  }else{
+    box.innerHTML = '<div class="status"><b>Dieses Handy ist ein Betreuer-Handy für ' + esc(kp.name || 'Senioren-Handy') + '.</b><br>'
+      + 'Die Kontakte und die Begrüßung oben sind die des Senioren-Handys. „Speichern“ schickt sie verschlüsselt hin; sie werden dort beim nächsten Öffnen der App übernommen.<br>'
+      + 'Stand von seinem Handy: ' + zeitText(kp.geholt) + '<br>Zuletzt gesendet: ' + zeitText(kp.gesendet) + (kp.offen ? '<br><b>Noch nicht gesendet.</b>' : '') + '</div>'
+      + '<button id="kp-jetzt">Jetzt abgleichen</button><button id="kp-loesen">Kopplung lösen</button>';
+  }
+  document.getElementById('kp-jetzt').onclick = async () => { meldung('Wird abgeglichen …'); await abgleich(); meldung('Abgeglichen.'); };
+  document.getElementById('kp-loesen').onclick = loeseKopplung;
+}
+async function zeigeCode(){
+  const kp = kopplung(); const ziel = document.getElementById('kp-codebox'); if(!kp || !ziel) return;
+  const code = await codeAusSchluessel(vonB64u(kp.k));
+  try{
+    await ladeSkript('qrcode.js');
+    const qr = qrcode(0, 'M'); qr.addData('MST1:' + code); qr.make();
+    ziel.innerHTML = '<div class="qr">' + qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }) + '</div>';
+  }catch(e){ ziel.innerHTML = ''; }
+  ziel.insertAdjacentHTML('beforeend', '<p class="klein">Auf dem Betreuer-Handy in Mein Start: Einrichtung → „Code scannen“. Oder diesen Code eingeben:</p>'
+    + '<div class="code">' + gruppiert(code) + '</div><button id="kp-kopieren">Code kopieren</button>'
+    + '<p class="klein">Den Code nur persönlich oder über einen verschlüsselten Weg weitergeben – wer ihn hat, kann die Einstellungen ändern.</p>');
+  document.getElementById('kp-kopieren').onclick = async () => { try{ await navigator.clipboard.writeText(gruppiert(code)); meldung('Code kopiert.'); }catch(e){ meldung('Bitte Code abschreiben.'); } };
+}
+async function koppleAlsSenior(){
+  const k = crypto.getRandomValues(new Uint8Array(32));
+  setzeKopplung({ k: b64u(k), rolle:'senior', name:'', seit: Date.now(), geholt: 0, gesendet: 0, offen: true });
+  _codeSichtbar = true;
+  await zeigeKopplung();
+  if(await sendeEigenenStand()) zeigeKopplung();
+  else meldung('Code erstellt – der Briefkasten ist gerade nicht erreichbar, Senden wird wiederholt.', 4000);
+}
+async function koppleAlsBetreuer(text){
+  stoppeScanner();
+  const k = await schluesselAusCode(text);
+  if(!k){ meldung('Der Code ist nicht gültig – bitte prüfen.', 3500); return; }
+  const name = (document.getElementById('kp-name') || {}).value || '';
+  setzeKopplung({ k: b64u(k), rolle:'betreuer', name: name.trim(), seit: Date.now(), geholt: 0, gesendet: 0, offen: false });
+  _schl = null;
+  try{
+    const neu = await abholen('senior', 0);
+    if(neu){ speichereGeraet(neu.einstellungen); const kp = kopplung(); kp.geholt = neu.zeit; setzeKopplung(kp); meldung('Gekoppelt – Einstellungen von ' + (name || 'dem Senioren-Handy') + ' geladen.', 4000); }
+    else meldung('Gekoppelt. Noch kein Stand vom Senioren-Handy – dort einmal die App mit Internet öffnen.', 5000);
+  }catch(e){ meldung('Gekoppelt, aber der Briefkasten ist gerade nicht erreichbar oder der Code passt nicht.', 5000); }
+  zeigeEinrichtung(ladeGeraet()); zeigeKopplung();
+}
+async function loeseKopplung(){
+  const kp = kopplung(); if(!kp) return;
+  const text = kp.rolle === 'senior'
+    ? 'Kopplung lösen? Alle Betreuer-Handys können dann keine Einstellungen mehr schicken. Die Einstellungen auf diesem Handy bleiben.'
+    : 'Kopplung lösen? Die Kopie der Einstellungen auf diesem Handy wird gelöscht; auf dem Senioren-Handy bleibt alles.';
+  if(!confirm(text)) return;
+  if(kp.rolle === 'senior'){
+    try{ const { kennung } = await schluessel(); await fetch(briefkastenAdresse() + '/v1/' + kennung, { method:'DELETE' }); }catch(e){}
+  }else{
+    try{ localStorage.removeItem(PRE + 'fern'); }catch(e){}
+  }
+  setzeKopplung(null); _schl = null; _codeSichtbar = false;
+  zeigeEinrichtung(ladeGeraet()); zeigeKopplung(); zeigeBetreuerLeiste();
+  meldung('Kopplung gelöst.');
+}
+
+/* ----- QR-Scanner (Kamera im Browser, Bibliothek jsQR) ----- */
+let _scan = null;
+async function starteScanner(){
+  const ziel = document.getElementById('kp-scan');
+  try{
+    await ladeSkript('jsQR.js');
+    const strom = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false });
+    ziel.innerHTML = '<video playsinline muted autoplay></video><button id="kp-scan-stop">Abbrechen</button>';
+    const v = ziel.querySelector('video'); v.srcObject = strom; await v.play();
+    document.getElementById('kp-scan-stop').onclick = stoppeScanner;
+    const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently:true });
+    _scan = { strom, lauf: true };
+    const schritt = () => {
+      if(!_scan || !_scan.lauf) return;
+      if(v.videoWidth){
+        const f = Math.min(1, 640 / v.videoWidth);
+        c.width = Math.round(v.videoWidth * f); c.height = Math.round(v.videoHeight * f);
+        ctx.drawImage(v, 0, 0, c.width, c.height);
+        const bild = ctx.getImageData(0, 0, c.width, c.height);
+        const t = jsQR(bild.data, c.width, c.height, { inversionAttempts:'dontInvert' });
+        if(t && /^MST1:/i.test(t.data)){ koppleAlsBetreuer(t.data); return; }
+      }
+      setTimeout(schritt, 200);
+    };
+    schritt();
+  }catch(e){
+    stoppeScanner();
+    meldung('Kamera nicht verfügbar – bitte den Code eingeben.', 4000);
+  }
+}
+function stoppeScanner(){
+  if(_scan){ _scan.lauf = false; try{ _scan.strom.getTracks().forEach(t => t.stop()); }catch(e){} _scan = null; }
+  const z = document.getElementById('kp-scan'); if(z) z.innerHTML = '';
+}
+
 /* ---------- Beim Zurückkehren: Inhalt neu laden, zur Startseite ---------- */
 let zuletztWeg = 0;
 document.addEventListener('visibilitychange', async () => {
@@ -651,6 +933,7 @@ document.addEventListener('visibilitychange', async () => {
   if(Date.now() - zuletztWeg > 120000){ verlauf = []; seitenName = 'start'; }
   zeigeSeite(seitenName);
   if(window._reg) window._reg.update().catch(() => {});
+  abgleich();
 });
 
 /* ---------- Service Worker: Updates automatisch übernehmen ---------- */
@@ -680,6 +963,7 @@ if('serviceWorker' in navigator){
   document.title = inhalt.titel || 'Mein Start';
   zeigeSeite('start');
   if(location.hash === '#einrichtung') oeffneEinrichtung();
+  abgleich();
 })();
 window.addEventListener('hashchange', () => { if(location.hash === '#einrichtung' && inhalt) oeffneEinrichtung(); });
 </script>

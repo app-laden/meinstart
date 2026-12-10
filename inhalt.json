@@ -1,5 +1,6 @@
 {
   "titel": "Mein Start",
+  "briefkasten": "https://meinstart-briefkasten.app-laden.workers.dev",
   "hinweis": "Guten Tag! Tippen Sie auf das gelbe Feld, um eine Nachricht zu schreiben.",
   "schrift": 1.0,
   "seiten": {
