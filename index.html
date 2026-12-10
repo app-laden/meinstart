@@ -187,9 +187,9 @@
 
 <div id="fotoansicht" hidden>
   <img id="foto-bild" alt="Ihr Foto">
-  <p>Damit das Foto in Ihren Fotos bleibt: auf das gelbe Feld tippen und dann „Bild sichern“ wählen. Dort können Sie es auch per WhatsApp verschicken.</p>
-  <button class="gross hell" id="foto-teilen"><span>📤</span>Sichern oder verschicken</button>
-  <button class="gross" id="foto-nochmal"><span>📷</span>Noch ein Foto</button>
+  <p>Tippen Sie auf das gelbe Feld. Dann <b>WhatsApp</b> wählen, die Person antippen und auf <b>„Senden“</b>.</p>
+  <button class="gross hell" id="foto-teilen"><span>📤</span>Per WhatsApp schicken</button>
+  <button class="gross" id="foto-nochmal"><span>📷</span>Neues Foto</button>
   <button class="gross" id="foto-fertig"><span>◀</span>Fertig</button>
 </div>
 <input type="file" id="foto-kamera" accept="image/*" capture="environment" hidden>
@@ -197,7 +197,7 @@
 <div id="meldung"></div>
 
 <script>
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const PRE = 'mst-';                       // Präfix für alle Speicherschlüssel (gemeinsamer Speicher unter app-laden.github.io)
 const SPEICHER = PRE + 'geraet';          // { personen:{Name:Nummer}, orte:{Name:Adresse} }
 

@@ -47,8 +47,9 @@
         {
           "id": "foto",
           "symbol": "📷",
-          "text": "Foto machen",
-          "typ": "kamera"
+          "text": "Bild schicken",
+          "typ": "kamera",
+          "unter": "Foto machen und per WhatsApp schicken"
         },
         {
           "id": "fotos",
