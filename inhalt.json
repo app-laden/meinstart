@@ -1,8 +1,6 @@
 {
   "titel": "Mein Start",
   "briefkasten": "https://meinstart-briefkasten.app-laden.workers.dev",
-  "anrufKurzbefehl": "MeinStart Anruf",
-  "facetimeKurzbefehl": "MeinStart FaceTime",
   "hinweis": "Guten Tag! Das gelbe Feld ganz oben ist zum Anrufen.",
   "schrift": 1.0,
   "seiten": {
