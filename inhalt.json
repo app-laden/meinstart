@@ -48,15 +48,15 @@
           "id": "foto",
           "symbol": "📷",
           "text": "Foto machen",
-          "typ": "kurzbefehl",
-          "name": "Kamera öffnen"
+          "typ": "kamera"
         },
         {
           "id": "fotos",
           "symbol": "🖼️",
           "text": "Fotos ansehen",
-          "typ": "kurzbefehl",
-          "name": "Fotos öffnen"
+          "typ": "app",
+          "url": "photos-redirect://",
+          "ersatz": "shortcuts://run-shortcut?name=Fotos%20%C3%B6ffnen"
         },
         {
           "id": "hilfe",

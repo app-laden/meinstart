@@ -68,6 +68,14 @@
   #ein-kopplung .code{font-family:ui-monospace,Menlo,monospace;font-size:17px;word-break:break-all;background:#fff;border:2px dashed #000;border-radius:10px;padding:10px;margin:6px 0}
   #ein-kopplung video{width:100%;max-width:360px;border:3px solid #000;border-radius:12px;background:#000;display:block;margin:10px 0}
   #ein-kopplung .status{background:#fff;border:2px solid #000;border-radius:12px;padding:10px 12px;margin:8px 0}
+  #fotoansicht{position:fixed;inset:0;z-index:9;background:var(--grund);overflow:auto;
+    padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 14px)}
+  #fotoansicht img{display:block;width:100%;max-height:52vh;object-fit:contain;background:#000;border:3px solid #000;border-radius:18px;margin:0 0 14px}
+  #fotoansicht p{font-size:calc(21px * var(--s));font-weight:600;line-height:1.3;margin:0 0 14px}
+  #fotoansicht .gross{display:flex;align-items:center;gap:14px;width:100%;min-height:calc(92px * var(--s));margin:0 0 14px;padding:12px 18px;
+    border:3px solid #000;border-radius:22px;background:#fff;color:#000;font:inherit;font-size:calc(27px * var(--s));font-weight:800;text-align:left;box-shadow:0 4px 0 #000}
+  #fotoansicht .gross.hell{background:var(--gelb);border-width:7px}
+  #fotoansicht .gross span{font-size:calc(42px * var(--s))}
   #meldung{position:fixed;left:0;right:0;bottom:0;padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);
     background:#000;color:#fff;font-size:calc(26px * var(--s));font-weight:700;text-align:center;
     transform:translateY(110%);transition:transform .2s;z-index:10}
@@ -177,10 +185,19 @@
   <p class="klein">Version <span id="ein-version"></span></p>
 </div>
 
+<div id="fotoansicht" hidden>
+  <img id="foto-bild" alt="Ihr Foto">
+  <p>Damit das Foto in Ihren Fotos bleibt: auf das gelbe Feld tippen und dann „Bild sichern“ wählen. Dort können Sie es auch per WhatsApp verschicken.</p>
+  <button class="gross hell" id="foto-teilen"><span>📤</span>Sichern oder verschicken</button>
+  <button class="gross" id="foto-nochmal"><span>📷</span>Noch ein Foto</button>
+  <button class="gross" id="foto-fertig"><span>◀</span>Fertig</button>
+</div>
+<input type="file" id="foto-kamera" accept="image/*" capture="environment" hidden>
+
 <div id="meldung"></div>
 
 <script>
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const PRE = 'mst-';                       // Präfix für alle Speicherschlüssel (gemeinsamer Speicher unter app-laden.github.io)
 const SPEICHER = PRE + 'geraet';          // { personen:{Name:Nummer}, orte:{Name:Adresse} }
 
@@ -394,6 +411,32 @@ function ueberKurzbefehl(name, text){
   window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(name) + '&input=text&text=' + encodeURIComponent(text);
 }
 
+/* ---------- Foto machen (in Mein Start) ---------- */
+let _foto = null;
+document.getElementById('foto-kamera').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  if(_foto && _foto.url) URL.revokeObjectURL(_foto.url);
+  _foto = { datei: f, url: URL.createObjectURL(f) };
+  document.getElementById('foto-bild').src = _foto.url;
+  document.getElementById('fotoansicht').hidden = false;
+  window.scrollTo(0, 0);
+});
+document.getElementById('foto-teilen').onclick = async () => {
+  if(!_foto) return;
+  const name = 'Foto-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.jpg';
+  const datei = new File([_foto.datei], name, { type: _foto.datei.type || 'image/jpeg' });
+  try{
+    if(navigator.canShare && navigator.canShare({ files:[datei] })) await navigator.share({ files:[datei] });
+    else meldung('Teilen ist hier leider nicht möglich.', 3000);
+  }catch(err){ /* abgebrochen */ }
+};
+document.getElementById('foto-nochmal').onclick = () => document.getElementById('foto-kamera').click();
+document.getElementById('foto-fertig').onclick = () => {
+  document.getElementById('fotoansicht').hidden = true;
+  if(_foto && _foto.url) URL.revokeObjectURL(_foto.url); _foto = null;
+};
+
 /* ---------- Kachel ausführen ---------- */
 let sperre = false;   // verhindert Doppeltippen
 function tippe(k, el){
@@ -455,6 +498,10 @@ function tippe(k, el){
       setTimeout(() => { window.location.href = (k.audio ? 'facetime-audio://' : 'facetime://') + ziel; }, 1200);
       break;
     }
+
+    case 'kamera':           // Kamera über Mein Start – danach ist man automatisch wieder hier
+      document.getElementById('foto-kamera').click();
+      break;
 
     case 'kurzbefehl':
       meldung('Wird geöffnet …');
