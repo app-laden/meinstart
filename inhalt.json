@@ -8,6 +8,12 @@
       "titel": "Mein Start",
       "kacheln": [
         {
+          "symbol": "📞",
+          "text": "Anrufen",
+          "typ": "seite",
+          "ziel": "anrufen"
+        },
+        {
           "symbol": "💬",
           "text": "Nachricht schreiben",
           "typ": "seite",
@@ -22,10 +28,10 @@
           "url": "whatsapp://app"
         },
         {
-          "symbol": "📞",
-          "text": "Anrufen",
+          "symbol": "🗺️",
+          "text": "Karte und Weg",
           "typ": "seite",
-          "ziel": "anrufen"
+          "ziel": "karte"
         },
         {
           "symbol": "🎥",
@@ -33,12 +39,6 @@
           "unter": "mit Bild (FaceTime)",
           "typ": "seite",
           "ziel": "videoanruf"
-        },
-        {
-          "symbol": "🗺️",
-          "text": "Karte und Weg",
-          "typ": "seite",
-          "ziel": "karte"
         },
         {
           "symbol": "📷",
