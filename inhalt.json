@@ -1,26 +1,28 @@
 {
   "titel": "Mein Start",
   "briefkasten": "https://meinstart-briefkasten.app-laden.workers.dev",
-  "hinweis": "Guten Tag! Tippen Sie auf das gelbe Feld, um eine Nachricht zu schreiben.",
+  "hinweis": "Guten Tag! Das gelbe Feld ganz oben ist zum Anrufen.",
   "schrift": 1.0,
   "seiten": {
     "start": {
       "titel": "Mein Start",
       "kacheln": [
         {
+          "id": "anrufen",
           "symbol": "📞",
           "text": "Anrufen",
           "typ": "seite",
           "ziel": "anrufen"
         },
         {
+          "id": "nachricht",
           "symbol": "💬",
           "text": "Nachricht schreiben",
           "typ": "seite",
-          "ziel": "nachricht",
-          "hervorheben": true
+          "ziel": "nachricht"
         },
         {
+          "id": "lesen",
           "symbol": "📬",
           "text": "Antworten lesen",
           "unter": "öffnet WhatsApp",
@@ -28,12 +30,14 @@
           "url": "whatsapp://app"
         },
         {
+          "id": "karte",
           "symbol": "🗺️",
           "text": "Karte und Weg",
           "typ": "seite",
           "ziel": "karte"
         },
         {
+          "id": "video",
           "symbol": "🎥",
           "text": "Video-Anruf",
           "unter": "mit Bild (FaceTime)",
@@ -41,18 +45,21 @@
           "ziel": "videoanruf"
         },
         {
+          "id": "foto",
           "symbol": "📷",
           "text": "Foto machen",
           "typ": "kurzbefehl",
           "name": "Kamera öffnen"
         },
         {
+          "id": "fotos",
           "symbol": "🖼️",
           "text": "Fotos ansehen",
           "typ": "kurzbefehl",
           "name": "Fotos öffnen"
         },
         {
+          "id": "hilfe",
           "symbol": "🛟",
           "text": "Hilfe holen",
           "unter": "Anruf bei {name} – dann ••• und „Bildschirm teilen“",
@@ -68,8 +75,7 @@
         {
           "typ": "kontakte",
           "aktion": "whatsapp",
-          "verwendung": "anruf",
-          "hervorhebenErste": true
+          "verwendung": "anruf"
         }
       ]
     },
@@ -89,8 +95,7 @@
         {
           "typ": "kontakte",
           "aktion": "karte",
-          "verwendung": "maps",
-          "hervorhebenErste": true
+          "verwendung": "maps"
         },
         {
           "symbol": "📍",

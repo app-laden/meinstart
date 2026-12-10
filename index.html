@@ -98,6 +98,11 @@
   #einrichtung .haken label{display:flex;align-items:center;gap:6px;font-weight:600;margin:0}
   #einrichtung .haken input{width:26px;height:26px;margin:0}
   #einrichtung .nr{font-weight:900;color:var(--grau)}
+  #einrichtung .r{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #999;border-radius:12px;padding:6px 8px;margin:6px 0}
+  #einrichtung .r:first-child{background:var(--gelb);border-color:#000;border-width:3px}
+  #einrichtung .r .rs{font-size:28px;width:1.3em;text-align:center}
+  #einrichtung .r .rt{flex:1;font-weight:700;font-size:19px}
+  #einrichtung .r button{margin:0;padding:8px 14px;font-size:20px;min-width:52px}
   #einrichtung .klein{font-size:15px;color:var(--grau)}
 </style>
 </head>
@@ -122,6 +127,10 @@
   <h2>Begrüßung</h2>
   <p class="klein">Text, der oben auf der Startseite steht. Leer lassen = keine Begrüßung.</p>
   <textarea id="ein-begruessung" style="min-height:90px;font-family:inherit;font-size:18px"></textarea>
+
+  <h2>Reihenfolge der Startseite</h2>
+  <p class="klein">Mit ▲ und ▼ verschieben. Die oberste Kachel ist immer gelb hervorgehoben. Wird erst mit „Speichern“ übernommen.</p>
+  <div id="ein-reihe"></div>
 
   <h2>Kontakte</h2>
   <p class="klein">Freunde, Familie, Ärzte, Orte … Jeder Eintrag hat einen Buchstaben (A, B, C …) und drei Felder:
@@ -214,6 +223,7 @@ function normalisiere(d){
   k.unshift(zuhause);
   const g = { kontakte:k };
   if(typeof d.begruessung === 'string') g.begruessung = d.begruessung;
+  if(Array.isArray(d.reihenfolge)) g.reihenfolge = d.reihenfolge.map(String);
   return g;
 }
 // Auf einem Betreuer-Handy wird die Kopie der Einstellungen des Senioren-Handys bearbeitet (mst-fern),
@@ -311,6 +321,15 @@ function erweitere(kacheln){
   return aus;
 }
 let aktuelleKacheln = [];
+// Reihenfolge der Startseite aus der Einrichtung; Kacheln, die dort (noch) nicht stehen, kommen in inhalt.json-Reihenfolge ans Ende
+function kachelId(k){ return String(k.id || k.text || ''); }
+function ordne(kacheln, reihe){
+  reihe = reihe || ladeGeraet().reihenfolge;
+  if(!Array.isArray(reihe) || !reihe.length) return kacheln || [];
+  const rest = (kacheln || []).slice(), aus = [];
+  reihe.forEach(id => { const i = rest.findIndex(k => kachelId(k) === id); if(i >= 0) aus.push(rest.splice(i, 1)[0]); });
+  return aus.concat(rest);
+}
 
 function zeigeSeite(name){
   const seiten = inhalt.seiten || {};
@@ -327,11 +346,11 @@ function zeigeSeite(name){
   let html = '';
   if(name !== 'start') html += '<button class="zurueck" data-zurueck="1">◀ Zurück</button>';
   html += '<h1>' + esc(s.titel || '') + '</h1><div class="kacheln">';
-  aktuelleKacheln = erweitere(s.kacheln);
+  aktuelleKacheln = erweitere(name === 'start' ? ordne(s.kacheln) : s.kacheln);
   aktuelleKacheln.forEach((k, i) => {
     const fehlt = k._fehlt;
     const unter = fehlt ? 'noch nicht eingerichtet' : (k.unter || '');
-    html += '<button class="kachel' + (k.hervorheben ? ' hell' : '') + (fehlt ? ' fehlt' : '') + '" data-i="' + i + '">'
+    html += '<button class="kachel' + (i === 0 ? ' hell' : '') + (fehlt ? ' fehlt' : '') + '" data-i="' + i + '">'
          +  (k.foto ? '<img class="foto" alt="" src="' + k.foto + '">' : '<span class="sym" aria-hidden="true">' + esc(k.symbol || '▶') + '</span>')
          +  '<span class="txt"><span class="t">' + esc(k.text) + '</span>'
          +  (unter ? '<span class="u">' + esc(unter) + '</span>' : '') + '</span></button>';
@@ -504,7 +523,8 @@ function kontaktZeile(x, i){
     + '<p class="klein" style="margin:8px 0 0">' + (wo.length ? 'Erscheint bei: ' + esc(wo.join(' · ')) : 'Erscheint derzeit nirgends.') + '</p></div>';
 }
 function leseEinrichtung(){
-  const g = { kontakte:[], begruessung: document.getElementById('ein-begruessung').value.trim() };
+  const g = { kontakte:[], begruessung: document.getElementById('ein-begruessung').value.trim(),
+              reihenfolge: [...document.querySelectorAll('#ein-reihe .r')].map(e => e.dataset.id) };
   document.querySelectorAll('#ein-kontakte .zeile').forEach(z => {
     const name = z.querySelector('.name').value.trim(); if(!name) return;
     const haken = {}; z.querySelectorAll('.haken input[data-id]').forEach(c => haken[c.dataset.id] = c.checked);
@@ -513,7 +533,20 @@ function leseEinrichtung(){
   });
   return g;
 }
+function zeigeReihe(g){
+  const start = (inhalt.seiten && inhalt.seiten.start && inhalt.seiten.start.kacheln) || [];
+  document.getElementById('ein-reihe').innerHTML = ordne(start, g.reihenfolge).map(k =>
+    '<div class="r" data-id="' + esc(kachelId(k)) + '"><span class="rs">' + esc(k.symbol || '▶') + '</span><span class="rt">' + esc(k.text) + '</span>'
+    + '<button class="hoch" title="nach oben">▲</button><button class="runter" title="nach unten">▼</button></div>').join('');
+}
+document.getElementById('ein-reihe').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const r = b.closest('.r');
+  if(b.classList.contains('hoch') && r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling);
+  if(b.classList.contains('runter') && r.nextElementSibling) r.parentNode.insertBefore(r.nextElementSibling, r);
+});
 function zeigeEinrichtung(g){
+  zeigeReihe(g);
   document.getElementById('ein-begruessung').value = (typeof g.begruessung === 'string') ? g.begruessung : (inhalt.hinweis || '');
   document.getElementById('ein-kontakte').innerHTML = g.kontakte.map(kontaktZeile).join('');
   document.getElementById('ein-text').value = JSON.stringify(g, null, 1);
@@ -751,7 +784,7 @@ async function abholen(fach, seit){
   const inh = await entschluesseln(fach, e.daten);          // wirft, wenn nicht mit unserem Schlüssel verschlüsselt
   return { zeit: e.zeit, einstellungen: inh.einstellungen };
 }
-function eigeneEinstellungen(){ const g = ladeGeraet(); const e = { kontakte: g.kontakte }; if(typeof g.begruessung === 'string') e.begruessung = g.begruessung; return e; }
+function eigeneEinstellungen(){ const g = ladeGeraet(); const e = { kontakte: g.kontakte }; if(typeof g.begruessung === 'string') e.begruessung = g.begruessung; if(g.reihenfolge) e.reihenfolge = g.reihenfolge; return e; }
 async function sendeEigenenStand(){
   const kp = kopplung(); if(!kp) return false;
   try{
